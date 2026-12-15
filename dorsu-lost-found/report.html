@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="src/css/style.css"><title>Report an item | DOrSU Lost &amp; Found</title></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="index.html"><span class="tag-mark" aria-hidden="true"></span>DOrSU Lost &amp; Found</a><nav aria-label="Main"><a href="index.html">Browse</a><a href="report.html">Report an item</a><a href="login.html">Log in</a></nav></header>
+<main id="main" class="wrap narrow">
+  <h1>Report an item</h1>
+  <p class="muted">Give enough detail that the owner (or the finder) can recognize it. Fields marked with * are required.</p>
+  <form id="report-form" class="stack" novalidate>
+    <fieldset class="field">
+      <legend>What are you reporting? *</legend>
+      <label class="choice"><input type="radio" name="item_type" value="lost" checked> I lost an item</label>
+      <label class="choice"><input type="radio" name="item_type" value="found"> I found an item</label>
+    </fieldset>
+    <div class="field"><label for="item_name">Item name *</label><input id="item_name" name="item_name" type="text" maxlength="80" placeholder="e.g. Black umbrella" aria-describedby="item_name-error"><p class="error" id="item_name-error" role="alert"></p></div>
+    <div class="row">
+      <div class="field"><label for="category">Category *</label><select id="category" name="category" aria-describedby="category-error"><option value="">Choose a category</option></select><p class="error" id="category-error" role="alert"></p></div>
+      <div class="field"><label for="color">Color</label><input id="color" name="color" type="text" maxlength="30" placeholder="e.g. Navy blue"></div>
+      <div class="field"><label for="brand">Brand</label><input id="brand" name="brand" type="text" maxlength="40"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label for="location" id="location-label">Where did you lose it? *</label><select id="location" name="location" aria-describedby="location-error"><option value="">Choose a location</option></select><p class="error" id="location-error" role="alert"></p></div>
+      <div class="field"><label for="date_lost_found" id="date-label">Date lost *</label><input id="date_lost_found" name="date_lost_found" type="date" aria-describedby="date_lost_found-error"><p class="error" id="date_lost_found-error" role="alert"></p></div>
+    </div>
+    <div class="field"><label for="description">Description *</label><textarea id="description" name="description" rows="4" maxlength="500" placeholder="Marks, stickers, contents, anything only the owner would know" aria-describedby="description-error"></textarea><p class="error" id="description-error" role="alert"></p></div>
+    <div class="field"><label for="photo">Photo (JPG, PNG or WebP, up to 5 MB)</label><input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-error"><p class="error" id="photo-error" role="alert"></p></div>
+    <div class="field" id="reward-field"><label for="reward_amount">Reward in pesos (optional)</label><input id="reward_amount" name="reward_amount" type="number" min="0" step="0.01" inputmode="decimal" aria-describedby="reward_amount-error"><p class="error" id="reward_amount-error" role="alert"></p></div>
+    <p class="actions"><button class="btn primary" type="submit">Submit report</button></p>
+  </form>
+  <section id="confirmation" class="panel" hidden aria-live="polite"></section>
+</main><footer class="site-footer"><p>DOrSU Lost &amp; Found Management System. ITPFE 1 project, <span id="year"></span>.</p></footer>
+<script type="module" src="src/js/main.js"></script>
+<script type="module" src="src/js/report.js"></script>
+</body></html>

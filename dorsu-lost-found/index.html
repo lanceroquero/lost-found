@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="src/css/style.css"><title>Browse lost and found items | DOrSU Lost &amp; Found</title></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="index.html"><span class="tag-mark" aria-hidden="true"></span>DOrSU Lost &amp; Found</a><nav aria-label="Main"><a href="index.html">Browse</a><a href="report.html">Report an item</a><a href="login.html">Log in</a></nav></header>
+<main id="main">
+<section class="hero">
+  <div class="hero-text">
+    <h1>Lost it on campus? Someone may have already found it.</h1>
+    <p>Search every lost and found report in one place, or add your own. An administrator checks proof of ownership before anything is handed over.</p>
+    <p class="actions"><a class="btn primary" href="report.html">Report an item</a><a class="btn" href="#browse">Search reports</a></p>
+  </div>
+  <img class="hero-img" src="assets/hero.webp" width="1600" height="640" alt="A yellow luggage tag labelled Found on a navy and teal background">
+</section>
+
+<section class="wrap" id="browse" aria-labelledby="browse-h">
+  <h2 id="browse-h">Browse reports</h2>
+  <form id="search-form" class="filters" role="search" aria-label="Search and filter reports">
+    <div class="field"><label for="q">Keyword</label><input id="q" name="q" type="search" placeholder="e.g. umbrella, ID, charger"></div>
+    <div class="field"><label for="type">Report type</label><select id="type" name="type"><option value="">Lost and found</option><option value="lost">Lost</option><option value="found">Found</option></select></div>
+    <div class="field"><label for="category">Category</label><select id="category" name="category"><option value="">All categories</option></select></div>
+    <div class="field"><label for="location">Location</label><select id="location" name="location"><option value="">All locations</option></select></div>
+  </form>
+  <p id="result-count" class="muted" aria-live="polite"></p>
+  <ul id="results" class="results"></ul>
+</section>
+
+<section class="wrap" aria-labelledby="guide-h">
+  <h2 id="guide-h">How to report an item</h2>
+  <figure class="video">
+    <video controls preload="metadata" width="1280" height="720" aria-describedby="guide-cap">
+      <source src="assets/guide.mp4" type="video/mp4">
+      <track kind="captions" src="assets/guide.vtt" srclang="en" label="English" default>
+      Your browser cannot play this video. Steps: report the item, watch for a match, then claim it with proof.
+    </video>
+    <figcaption id="guide-cap">A 16-second guide: report the item, watch for a match, claim it with proof. Captions are on by default.</figcaption>
+  </figure>
+</section>
+</main><footer class="site-footer"><p>DOrSU Lost &amp; Found Management System. ITPFE 1 project, <span id="year"></span>.</p></footer>
+<script type="module" src="src/js/main.js"></script>
+<script type="module" src="src/js/index.js"></script>
+</body></html>

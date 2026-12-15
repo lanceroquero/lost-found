@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="src/css/style.css"><title>Log in or register | DOrSU Lost &amp; Found</title></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="index.html"><span class="tag-mark" aria-hidden="true"></span>DOrSU Lost &amp; Found</a><nav aria-label="Main"><a href="index.html">Browse</a><a href="report.html">Report an item</a><a href="login.html">Log in</a></nav></header>
+<main id="main" class="wrap narrow">
+  <h1>Welcome</h1>
+  <div class="tabs" role="tablist" aria-label="Account">
+    <button role="tab" id="tab-login" aria-selected="true" aria-controls="login-form" class="tab">Log in</button>
+    <button role="tab" id="tab-register" aria-selected="false" aria-controls="register-form" class="tab">Create account</button>
+  </div>
+  <form id="login-form" class="stack" role="tabpanel" aria-labelledby="tab-login" novalidate>
+    <div class="field"><label for="login-email">Email</label><input id="login-email" name="email" type="email" autocomplete="email" aria-describedby="login-email-error"><p class="error" id="login-email-error" role="alert"></p></div>
+    <div class="field"><label for="login-password">Password</label><input id="login-password" name="password" type="password" autocomplete="current-password" aria-describedby="login-password-error"><p class="error" id="login-password-error" role="alert"></p></div>
+    <p class="actions"><button class="btn primary" type="submit">Log in</button></p>
+  </form>
+  <form id="register-form" class="stack" role="tabpanel" aria-labelledby="tab-register" hidden novalidate>
+    <div class="field"><label for="full_name">Full name</label><input id="full_name" name="full_name" type="text" autocomplete="name" aria-describedby="full_name-error"><p class="error" id="full_name-error" role="alert"></p></div>
+    <div class="field"><label for="reg-email">Email</label><input id="reg-email" name="email" type="email" autocomplete="email" aria-describedby="reg-email-error"><p class="error" id="reg-email-error" role="alert"></p></div>
+    <div class="field"><label for="reg-password">Password (8+ characters, with a number)</label><input id="reg-password" name="password" type="password" autocomplete="new-password" aria-describedby="reg-password-error"><p class="error" id="reg-password-error" role="alert"></p></div>
+    <div class="field"><label for="confirm">Confirm password</label><input id="confirm" name="confirm" type="password" autocomplete="new-password" aria-describedby="confirm-error"><p class="error" id="confirm-error" role="alert"></p></div>
+    <p class="actions"><button class="btn primary" type="submit">Create account</button></p>
+  </form>
+  <p id="auth-status" class="panel" hidden aria-live="polite"></p>
+</main><footer class="site-footer"><p>DOrSU Lost &amp; Found Management System. ITPFE 1 project, <span id="year"></span>.</p></footer>
+<script type="module" src="src/js/main.js"></script>
+<script type="module" src="src/js/login.js"></script>
+</body></html>
