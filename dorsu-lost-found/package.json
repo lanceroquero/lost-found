@@ -1,0 +1,8 @@
+{
+  "name": "dorsu-lost-found",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "DOrSU Lost & Found Management System (ITPFE 1 project)",
+  "scripts": { "dev": "npx serve ." }
+}
