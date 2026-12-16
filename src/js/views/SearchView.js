@@ -15,7 +15,11 @@ class SearchView extends View {
   }
 
   addHandlerSearch(handler) {
-    this._parent.addEventListener('input', () => handler());
+    let timer;
+    this._parent.addEventListener('input', () => {
+      clearTimeout(timer); // wait until the user pauses typing
+      timer = setTimeout(handler, 250);
+    });
     this._parent.addEventListener('submit', (event) => {
       event.preventDefault();
       handler();

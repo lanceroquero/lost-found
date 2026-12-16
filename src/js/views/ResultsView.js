@@ -7,7 +7,7 @@ class ResultsView extends View {
     super('#results-view');
   }
 
-  _card({ id, item_type: type, item_name: name, category, location, date_lost_found: date, reward_amount: reward }) {
+  _card({ report_id: id, item_type: type, item_name: name, category, location, date_lost_found: date, reward_amount: reward }) {
     const label = formatType(type);
     return `
       <li class="${type}">
