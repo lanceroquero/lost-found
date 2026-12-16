@@ -54,3 +54,6 @@ figcaption{color:var(--muted);font-size:.9rem;margin-top:.5rem}
 [hidden]{display:none!important}
 @media (max-width:760px){.hero{grid-template-columns:1fr}.hero-img{height:220px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+.form-error{padding:.6rem .8rem;border:1.5px solid var(--lost);border-radius:var(--radius);background:#FFF6F5}
+.results .badge.found{white-space:nowrap}
