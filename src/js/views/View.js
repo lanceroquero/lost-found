@@ -53,6 +53,14 @@ export default class View {
     slot.textContent = message;
   }
 
+  // Add <option> elements to a <select> inside this view.
+  _fillSelect(select, values) {
+    select.insertAdjacentHTML(
+      'beforeend',
+      values.map((value) => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('')
+    );
+  }
+
   _clear() {
     this._parent.innerHTML = '';
   }

@@ -1,5 +1,4 @@
 import View from './View.js';
-import { fillSelect } from '../utils.js';
 
 class SearchView extends View {
   constructor() {
@@ -7,8 +6,8 @@ class SearchView extends View {
   }
 
   renderOptions({ categories, locations }) {
-    fillSelect(this._parent.elements.category, categories);
-    fillSelect(this._parent.elements.location, locations);
+    this._fillSelect(this._parent.elements.category, categories);
+    this._fillSelect(this._parent.elements.location, locations);
   }
 
   getFilters() {
