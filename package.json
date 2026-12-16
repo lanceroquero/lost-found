@@ -4,6 +4,14 @@
   "private": true,
   "type": "module",
   "description": "DOrSU Lost & Found Management System (ITPFE 1 project)",
-  "scripts": { "dev": "npx serve .",
-    "test": "node --test" }
+  "scripts": {
+    "dev": "npx serve .",
+    "test": "node --test",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0"
+  }
 }
