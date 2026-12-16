@@ -1,5 +1,4 @@
 import View from './View.js';
-import { fillSelect } from '../utils.js';
 import { attachValidation, rules } from '../validate.js';
 
 const schema = {
@@ -21,17 +20,17 @@ class ReportFormView extends View {
   }
 
   renderOptions({ categories, locations, maxDate }) {
-    fillSelect(this._parent.elements.category, categories);
-    fillSelect(this._parent.elements.location, locations);
+    this._fillSelect(this._parent.elements.category, categories);
+    this._fillSelect(this._parent.elements.location, locations);
     this._parent.elements.date_lost_found.max = maxDate;
   }
 
   // Wording and the reward field depend on whether the item was lost or found.
   _updateWording() {
     const isLost = this._parent.elements.item_type.value === 'lost';
-    document.querySelector('#location-label').textContent = isLost ? 'Where did you lose it? *' : 'Where did you find it? *';
-    document.querySelector('#date-label').textContent = isLost ? 'Date lost *' : 'Date found *';
-    document.querySelector('#reward-field').hidden = !isLost;
+    this._parent.querySelector('#location-label').textContent = isLost ? 'Where did you lose it? *' : 'Where did you find it? *';
+    this._parent.querySelector('#date-label').textContent = isLost ? 'Date lost *' : 'Date found *';
+    this._parent.querySelector('#reward-field').hidden = !isLost;
   }
 
   addHandlerSubmit(handler) {
