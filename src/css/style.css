@@ -62,3 +62,19 @@ figcaption{color:var(--muted);font-size:.9rem;margin-top:.5rem}
 .spinner{width:2rem;height:2rem;border:4px solid var(--line);border-top-color:var(--lagoon);border-radius:50%;animation:spin .8s linear infinite;margin:1rem 0}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spinner{animation-duration:3s}}
+
+.site-header nav{align-items:center}
+.nav-user{color:var(--tag);font-weight:600}
+.link-button{background:none;border:0;padding:.25rem 0;color:var(--chalk);font:inherit;text-decoration:underline;cursor:pointer}
+.btn.small{padding:.3rem .7rem;font-size:.9rem}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:disabled:hover{background:transparent;color:var(--ink)}
+.table-wrap{overflow-x:auto;margin:.75rem 0 2rem}
+table{border-collapse:collapse;width:100%;background:var(--paper);border:1px solid var(--line)}
+th,td{padding:.6rem .75rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:.95rem}
+th{background:var(--chalk);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.75rem;margin-bottom:1.5rem}
+.stat{background:var(--paper);border:1px solid var(--line);border-left:6px solid var(--lagoon);border-radius:var(--radius);padding:.7rem .9rem;display:grid}
+.stat strong{font:700 1.8rem "Bricolage Grotesque",sans-serif}
+.stat span{color:var(--muted);font-size:.9rem}
+.log{list-style:none;padding:0;margin:0 0 2rem;display:grid;gap:.35rem;font-size:.95rem}
