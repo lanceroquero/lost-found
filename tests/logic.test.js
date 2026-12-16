@@ -99,3 +99,27 @@ test('formatType gives a display label and rejects unknown types', () => {
   assert.equal(formatType('found'), 'Found');
   assert.throws(() => formatType('misplaced'), ValidationError);
 });
+
+import { requireDate, requireOneOf } from '../src/js/logic.js';
+
+test('validateReport round-trips its own output and checks allowed lists', () => {
+  const lists = { categories: ['Umbrellas'], locations: ['Oval'] };
+  const once = validateReport({ ...form, color: 'Black', reward_amount: '100' }, TODAY, lists);
+  assert.deepEqual(validateReport(once, TODAY, lists), once);
+  const found = validateReport({ ...form, item_type: 'found' }, TODAY, lists);
+  assert.equal(found.reward_amount, null);
+  assert.deepEqual(validateReport(found, TODAY, lists), found); // null reward and empty strings are accepted
+  assert.throws(() => validateReport({ ...form, category: 'Spaceships' }, TODAY, lists), /valid category/);
+});
+
+test('filterReports supports a date range', () => {
+  const rows = ['2026-12-01', '2026-12-10', '2026-12-20'].map((d) => ({ item_name: 'x', description: '', color: '', brand: '', date_lost_found: d }));
+  assert.equal(filterReports(rows, { from: '2026-12-05', to: '2026-12-15' }).length, 1);
+  assert.equal(filterReports(rows, { from: '2026-12-10' }).length, 2);
+});
+
+test('requireDate and requireOneOf', () => {
+  assert.equal(requireDate('2026-12-10'), '2026-12-10');
+  assert.throws(() => requireDate('10 Dec'), ValidationError);
+  assert.throws(() => requireOneOf('x', ['a', 'b'], 'Category', 'category'), /valid category/);
+});

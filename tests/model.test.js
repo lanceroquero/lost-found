@@ -1,44 +1,68 @@
-import { test } from 'node:test';
+// Tests the front-end model against the real Express app.
+import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import * as model from '../src/js/model.js';
+import { startTestServer } from './helpers/server.js';
 import { ValidationError } from '../src/js/logic.js';
+
+let app;
+let model;
+before(async () => {
+  app = await startTestServer();
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (url, options) => realFetch(app.base + url, options); // the model uses relative URLs
+  model = await import('../src/js/model.js');
+});
+after(async () => { await app.close(); });
 
 const newReport = { item_type: 'lost', item_name: 'Black earbuds', category: 'Electronics', location: 'Registrar office', date_lost_found: '2026-12-14', description: 'Black earbuds with a scratched case lid', color: 'Black' };
 
-test('loadItems fills state, setFilters narrows the results', () => {
-  model.loadItems();
-  assert.equal(model.state.items.length, 10);
-  model.setFilters({ item_type: 'found' });
+test('searchReports fills state from the API', async () => {
+  assert.equal(await model.searchReports({ item_type: 'found' }), true);
   assert.equal(model.state.search.shown.length, 6);
   assert.equal(model.state.search.total, 10);
+  await model.searchReports({ q: 'charger', item_type: '' });
+  assert.equal(model.state.search.shown.length, 1);
 });
 
-test('loadItem finds matches for lost reports only', () => {
-  model.loadItems();
-  assert.equal(model.loadItem(8).item_name, 'Wireless earbuds');
+test('searchReports ignores an answer that is out of date', async () => {
+  const slow = model.searchReports({ q: 'umbrella' });
+  const fast = model.searchReports({ q: 'charger' });
+  assert.deepEqual(await Promise.all([slow, fast]), [false, true]);
+  assert.equal(model.state.search.filters.q, 'charger');
+});
+
+test('searchReports surfaces a bad filter as ValidationError', async () => {
+  await assert.rejects(() => model.searchReports({ from: 'yesterday' }), ValidationError);
+});
+
+test('loadItem returns matches for lost reports and null for missing ones', async () => {
+  assert.equal((await model.loadItem(8)).item_name, 'Wireless earbuds');
   assert.equal(model.state.matches[0].score, 100);
-  model.loadItem(2);
+  await model.loadItem(2);
   assert.deepEqual(model.state.matches, []);
-  assert.equal(model.loadItem(999), null);
+  assert.equal(await model.loadItem(999), null);
+  assert.equal(await model.loadItem('abc'), null);
 });
 
-test('addReport validates, stores, and scores matches', () => {
-  model.loadItems();
-  const item = model.addReport(newReport, '2026-12-15');
-  assert.equal(item.id, 11);
+test('addReport validates locally, posts to the server, and finds matches', async () => {
+  const item = await model.addReport(newReport, '2026-12-15');
+  assert.equal(item.report_id, 11);
   assert.equal(item.status, 'Reported');
-  assert.equal(model.state.items.length, 11);
   assert.ok(model.state.matches.length >= 1);
-  assert.throws(() => model.addReport({ ...newReport, item_name: '' }, '2026-12-15'), ValidationError);
-  assert.equal(model.state.items.length, 11);
+  await assert.rejects(() => model.addReport({ ...newReport, item_name: '' }, '2026-12-15'), ValidationError);
+  await model.searchReports({});
+  assert.equal(model.state.search.total, 11);
 });
 
-test('submitClaim sets Claim Pending, and rejects short proof', () => {
-  model.loadItems();
-  model.loadItem(2);
-  assert.throws(() => model.submitClaim('short'), ValidationError);
-  assert.equal(model.state.current.status, 'Reported');
-  model.submitClaim('A folded receipt and a small photo inside');
+test('addReport rejects a category that is not on the allowed list', async () => {
+  await assert.rejects(() => model.addReport({ ...newReport, category: 'Spaceships' }, '2026-12-15'), /valid category/);
+});
+
+test('submitClaim sends the claim and marks the item Claim Pending', async () => {
+  await model.loadItem(2);
+  await assert.rejects(() => model.submitClaim('short'), ValidationError);
+  await model.submitClaim('A folded receipt and a small photo inside');
   assert.equal(model.state.current.status, 'Claim Pending');
   assert.equal(model.state.claim.submitted, true);
+  await assert.rejects(() => model.submitClaim('Another proof that is long enough'), /pending claim/);
 });
