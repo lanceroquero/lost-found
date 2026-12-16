@@ -123,3 +123,24 @@ test('requireDate and requireOneOf', () => {
   assert.throws(() => requireDate('10 Dec'), ValidationError);
   assert.throws(() => requireOneOf('x', ['a', 'b'], 'Category', 'category'), /valid category/);
 });
+
+import { reportStatusAfterDecision } from '../src/js/logic.js';
+
+test('reportStatusAfterDecision maps a decision to the item status', () => {
+  assert.equal(reportStatusAfterDecision('Approved'), 'Claimed');
+  assert.equal(reportStatusAfterDecision('Rejected'), 'Reported');
+  assert.equal(reportStatusAfterDecision('Pending Info'), 'Claim Pending');
+  assert.throws(() => reportStatusAfterDecision('Maybe'), ValidationError);
+});
+
+import { safeRedirect } from '../src/js/logic.js';
+
+test('safeRedirect allows pages of this site and refuses everything else', () => {
+  assert.equal(safeRedirect('report.html'), 'report.html');
+  assert.equal(safeRedirect('item.html?id=8'), 'item.html?id=8');
+  assert.equal(safeRedirect('my.html'), 'my.html');
+  for (const bad of ['https://evil.example', '//evil.example', 'javascript:alert(1)', '/etc/passwd', '../x.html', 'a.html#x', '', null, undefined]) {
+    assert.equal(safeRedirect(bad), 'index.html', String(bad));
+  }
+  assert.equal(safeRedirect('nope', 'login.html'), 'login.html');
+});

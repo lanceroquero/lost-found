@@ -14,13 +14,13 @@ test('every view except the base class extends View', () => {
 
 test('views never import or call the model or controller', () => {
   views.forEach((file) => {
-    assert.doesNotMatch(read(`views/${file}`), /model\.js|controller\.js/, file);
+    assert.doesNotMatch(read(`views/${file}`), /model\.js|controller\.js|auth-store\.js/, file);
   });
 });
 
 test('every view exposes handlers through addHandler... methods, not by importing the model', () => {
   const withHandlers = views.filter((f) => /addHandler[A-Z]/.test(read(`views/${f}`)));
-  assert.deepEqual(withHandlers.sort(), ['ClaimView.js', 'LoginView.js', 'ReportFormView.js', 'SearchView.js']);
+  assert.deepEqual(withHandlers.sort(), ['AdminClaimsView.js', 'AdminUsersView.js', 'ClaimView.js', 'LoginView.js', 'MyReportsView.js', 'NavView.js', 'ReportFormView.js', 'SearchView.js']);
 });
 
 test('logic.js and model.js contain no DOM or browser storage code', () => {
@@ -30,7 +30,7 @@ test('logic.js and model.js contain no DOM or browser storage code', () => {
 });
 
 test('no stray globals: no var and no window assignments in src/js', () => {
-  const files = ['controller.js', 'model.js', 'logic.js', 'validate.js', 'utils.js', 'config.js', 'main.js', ...views.map((f) => `views/${f}`)];
+  const files = ['controller.js', 'model.js', 'logic.js', 'validate.js', 'utils.js', 'config.js', 'main.js', 'auth-store.js', 'inactivity.js', ...views.map((f) => `views/${f}`)];
   files.forEach((file) => {
     assert.doesNotMatch(read(file), /\bvar\s|window\.\w+\s*=/, file);
   });
