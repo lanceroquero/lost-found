@@ -1,14 +1,28 @@
-// Form prevalidation: each rule returns '' when valid, or an error message.
+// DOM side of form prevalidation. The rules themselves live in logic.js and
+// throw ValidationError; here we catch the error and show its message.
+import {
+  ValidationError, requireText, requireMinLength, requireEmail, requireDigit, requireNotFuture, requireNonNegative
+} from './logic.js';
 import { todayLocal } from './utils.js';
 
+// Run a throwing rule and turn the result into '' (valid) or a message.
+const toMessage = (run) => {
+  try {
+    run();
+    return '';
+  } catch (error) {
+    if (error instanceof ValidationError) return error.message;
+    throw error;
+  }
+};
+
 export const rules = {
-  required: (label) => (value) => (value.trim() ? '' : `${label} is required.`),
-  minLength: (min, label) => (value) =>
-    !value.trim() || value.trim().length >= min ? '' : `${label} must be at least ${min} characters.`,
-  email: (value) => (!value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? '' : 'Enter a valid email address, like name@example.com.'),
-  hasNumber: (label) => (value) => (!value || /\d/.test(value) ? '' : `${label} must include at least one number.`),
-  notFuture: (label) => (value) => (!value || value <= todayLocal() ? '' : `${label} cannot be in the future.`),
-  nonNegative: (label) => (value) => (value === '' || Number(value) >= 0 ? '' : `${label} cannot be negative.`),
+  required: (label) => (value) => toMessage(() => requireText(value, label)),
+  minLength: (min, label) => (value) => (value.trim() ? toMessage(() => requireMinLength(value, min, label)) : ''),
+  email: (value) => (value ? toMessage(() => requireEmail(value)) : ''),
+  hasNumber: (label) => (value) => (value ? toMessage(() => requireDigit(value, label)) : ''),
+  notFuture: (label) => (value) => (value ? toMessage(() => requireNotFuture(value, todayLocal(), label)) : ''),
+  nonNegative: (label) => (value) => (value === '' ? '' : toMessage(() => requireNonNegative(Number(value), label))),
   matches: (otherName, message) => (value, form) => (value === form.elements[otherName].value ? '' : message),
   imageFile: (_value, _form, input) => {
     const [file] = input.files;
@@ -24,7 +38,6 @@ const setError = (input, message) => {
   input.setAttribute('aria-invalid', message ? 'true' : 'false');
 };
 
-// Run one field's rules in order and show the first error.
 const checkField = (form, name, checks) => {
   const input = form.elements[name];
   const message = checks.map((check) => check(input.value, form, input)).find(Boolean) ?? '';
