@@ -7,13 +7,13 @@ import {
 
 const TODAY = '2026-12-15';
 const form = { item_type: 'lost', item_name: 'Black umbrella', category: 'Umbrellas', location: 'Oval', date_lost_found: '2026-12-10', description: 'Long black umbrella with a blue tag' };
-const lost = { type: 'lost', category: 'Electronics', color: 'Black', location: 'Registrar office', date: '2026-12-14' };
-const found = { type: 'found', category: 'Electronics', color: 'black', location: 'Registrar office', date: '2026-12-14' };
+const lost = { item_type: 'lost', category: 'Electronics', color: 'Black', location: 'Registrar office', date_lost_found: '2026-12-14' };
+const found = { item_type: 'found', category: 'Electronics', color: 'black', location: 'Registrar office', date_lost_found: '2026-12-14' };
 
 test('validateReport returns a cleaned report', () => {
   const report = validateReport({ ...form, item_name: '  Black umbrella ', reward_amount: '100' }, TODAY);
-  assert.equal(report.name, 'Black umbrella');
-  assert.equal(report.reward, 100);
+  assert.equal(report.item_name, 'Black umbrella');
+  assert.equal(report.reward_amount, 100);
 });
 
 test('validateReport throws a ValidationError naming the field', () => {
@@ -26,7 +26,7 @@ test('validateReport throws a ValidationError naming the field', () => {
 });
 
 test('found reports ignore the reward', () => {
-  assert.equal(validateReport({ ...form, item_type: 'found', reward_amount: '50' }, TODAY).reward, null);
+  assert.equal(validateReport({ ...form, item_type: 'found', reward_amount: '50' }, TODAY).reward_amount, null);
 });
 
 test('validateClaim needs at least 20 characters', () => {
@@ -36,9 +36,9 @@ test('validateClaim needs at least 20 characters', () => {
 
 test('computeMatchScore: perfect and partial matches', () => {
   assert.equal(computeMatchScore(lost, found), 100);
-  const partial = { ...found, location: 'New Library', date: '2026-12-16' }; // category 35 + color 20 + 2 days 15
+  const partial = { ...found, location: 'New Library', date_lost_found: '2026-12-16' }; // category 35 + color 20 + 2 days 15
   assert.equal(computeMatchScore(lost, partial), 70);
-  assert.equal(computeMatchScore(lost, { ...found, date: '2026-12-01' }), 80); // found before lost: no date points
+  assert.equal(computeMatchScore(lost, { ...found, date_lost_found: '2026-12-01' }), 80); // found before lost: no date points
 });
 
 test('computeMatchScore rejects wrong report types', () => {
@@ -53,15 +53,15 @@ test('isMatch uses the 60 threshold', () => {
 });
 
 test('findMatches returns best matches first and skips lost reports', () => {
-  const weak = { ...found, category: 'Bags', color: 'Red', location: 'Oval', date: '2026-12-30' };
-  const result = findMatches(lost, [weak, { ...found, date: '2026-12-20' }, found, lost]);
+  const weak = { ...found, category: 'Bags', color: 'Red', location: 'Oval', date_lost_found: '2026-12-30' };
+  const result = findMatches(lost, [weak, { ...found, date_lost_found: '2026-12-20' }, found, lost]);
   assert.deepEqual(result.map((m) => m.score), [100, 90]);
 });
 
 test('isArchiveEligible after 90 days unclaimed', () => {
-  assert.equal(isArchiveEligible({ status: 'Reported', date: '2026-09-16' }, TODAY), true);
-  assert.equal(isArchiveEligible({ status: 'Reported', date: '2026-09-17' }, TODAY), false);
-  assert.equal(isArchiveEligible({ status: 'Claimed', date: '2026-01-01' }, TODAY), false);
+  assert.equal(isArchiveEligible({ status: 'Reported', date_lost_found: '2026-09-16' }, TODAY), true);
+  assert.equal(isArchiveEligible({ status: 'Reported', date_lost_found: '2026-09-17' }, TODAY), false);
+  assert.equal(isArchiveEligible({ status: 'Claimed', date_lost_found: '2026-01-01' }, TODAY), false);
 });
 
 test('formatReward and formatDate use Intl', () => {
@@ -73,17 +73,17 @@ test('formatReward and formatDate use Intl', () => {
   assert.equal(daysBetween('2026-12-01', '2026-12-15'), 14);
 });
 
-import { filterReports, validateLogin, validateRegistration } from '../src/js/logic.js';
+import { filterReports, validateLogin, validateRegistration, formatType } from '../src/js/logic.js';
 
 test('filterReports combines keyword, type, category and location', () => {
   const rows = [
-    { name: 'Black umbrella', description: 'wooden handle', color: 'Black', brand: '', type: 'lost', category: 'Umbrellas', location: 'Oval' },
-    { name: 'Gray hoodie', description: 'zip', color: 'Gray', brand: '', type: 'found', category: 'Clothing and uniforms', location: 'Grand Stand' }
+    { item_name: 'Black umbrella', description: 'wooden handle', color: 'Black', brand: '', item_type: 'lost', category: 'Umbrellas', location: 'Oval' },
+    { item_name: 'Gray hoodie', description: 'zip', color: 'Gray', brand: '', item_type: 'found', category: 'Clothing and uniforms', location: 'Grand Stand' }
   ];
   assert.equal(filterReports(rows, {}).length, 2);
   assert.equal(filterReports(rows, { q: 'WOODEN' }).length, 1);
-  assert.equal(filterReports(rows, { type: 'found' })[0].name, 'Gray hoodie');
-  assert.equal(filterReports(rows, { type: 'lost', location: 'Grand Stand' }).length, 0);
+  assert.equal(filterReports(rows, { item_type: 'found' })[0].item_name, 'Gray hoodie');
+  assert.equal(filterReports(rows, { item_type: 'lost', location: 'Grand Stand' }).length, 0);
 });
 
 test('validateLogin and validateRegistration throw on bad input', () => {
@@ -92,4 +92,10 @@ test('validateLogin and validateRegistration throw on bad input', () => {
   assert.throws(() => validateRegistration({ full_name: 'Al', email: 'a@b.co', password: 'abcdefgh', confirm: 'abcdefgh' }), /number/);
   assert.throws(() => validateRegistration({ full_name: 'Al', email: 'a@b.co', password: 'abcdefg1', confirm: 'abcdefg2' }), /do not match/);
   assert.equal(validateRegistration({ full_name: 'Al', email: 'a@b.co', password: 'abcdefg1', confirm: 'abcdefg1' }).email, 'a@b.co');
+});
+
+test('formatType gives a display label and rejects unknown types', () => {
+  assert.equal(formatType('lost'), 'Lost');
+  assert.equal(formatType('found'), 'Found');
+  assert.throws(() => formatType('misplaced'), ValidationError);
 });

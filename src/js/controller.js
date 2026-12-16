@@ -53,7 +53,7 @@ const initItem = () => {
   if (!item) return itemDetailsView.renderError('This report does not exist.');
 
   itemDetailsView.render(item);
-  if (item.type === 'lost') {
+  if (item.item_type === 'lost') {
     matchesView.render(model.state.matches);
   } else {
     claimView.render(model.state.claim);
@@ -68,7 +68,7 @@ const controlAddReport = (formData) => {
       const item = model.addReport(formData, todayLocal());
       reportFormView.hide();
       confirmationView.render(item);
-      if (item.type === 'lost') matchesView.render(model.state.matches);
+      if (item.item_type === 'lost') matchesView.render(model.state.matches);
     },
     (error) => reportFormView.showError(error.message)
   );

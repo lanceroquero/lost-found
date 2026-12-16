@@ -8,14 +8,14 @@ const newReport = { item_type: 'lost', item_name: 'Black earbuds', category: 'El
 test('loadItems fills state, setFilters narrows the results', () => {
   model.loadItems();
   assert.equal(model.state.items.length, 10);
-  model.setFilters({ type: 'found' });
+  model.setFilters({ item_type: 'found' });
   assert.equal(model.state.search.shown.length, 6);
   assert.equal(model.state.search.total, 10);
 });
 
 test('loadItem finds matches for lost reports only', () => {
   model.loadItems();
-  assert.equal(model.loadItem(8).name, 'Wireless earbuds');
+  assert.equal(model.loadItem(8).item_name, 'Wireless earbuds');
   assert.equal(model.state.matches[0].score, 100);
   model.loadItem(2);
   assert.deepEqual(model.state.matches, []);
