@@ -1,6 +1,7 @@
 // The model holds the application state and talks to data sources.
 // It never touches the DOM. Today the data is sample data; Activity 5 swaps in fetch().
-import { categories, locations, items as sampleItems } from './data.js';
+import { categories, locations } from './config.js';
+import { items as sampleItems } from './sample-data.js';
 import {
   filterReports, findMatches, validateReport, validateClaim, validateLogin, validateRegistration
 } from './logic.js';
@@ -25,7 +26,7 @@ export const setFilters = (filters) => {
 
 export const loadItem = (id) => {
   state.current = state.items.find((item) => item.id === Number(id)) ?? null;
-  state.matches = state.current?.type === 'lost' ? findMatches(state.current, state.items) : [];
+  state.matches = state.current?.item_type === 'lost' ? findMatches(state.current, state.items) : [];
   state.claim = { submitted: false };
   return state.current;
 };
@@ -36,7 +37,7 @@ export const addReport = (formData, today) => {
   const item = { ...report, id, status: 'Reported' };
   state.items.push(item);
   state.current = item;
-  state.matches = item.type === 'lost' ? findMatches(item, state.items) : [];
+  state.matches = item.item_type === 'lost' ? findMatches(item, state.items) : [];
   return item;
 };
 
