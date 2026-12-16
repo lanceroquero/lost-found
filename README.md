@@ -18,4 +18,6 @@ or use the VS Code "Live Server" extension on `index.html`.
 - `src/js/` ES modules: `data.js` (sample data), `utils.js`, `validate.js` (form prevalidation), one script per page
 - `assets/` hero.webp, guide.mp4, guide.vtt (captions)
 
+Test
+
 Data is sample data and nothing is saved yet. The server arrives in Activity 5 and the database in Activity 6.
