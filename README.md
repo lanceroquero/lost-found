@@ -1,6 +1,6 @@
 # DOrSU Lost & Found Management System
 
-ITPFE 1 project. Current stage: **Activity 3 (MVC design)**, Git tag `activity-3`. Earlier stages are tags `activity-1` and `activity-2`.
+ITPFE 1 project. Current stage: **Activity 4 (Consolidation and review)**, Git tag `activity-4`. Earlier stages are tags `activity-1`, `activity-2`, and `activity-3`.
 
 ## Run it
 ES modules do not load from `file://`, so serve the folder:
