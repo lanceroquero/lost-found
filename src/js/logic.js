@@ -174,6 +174,23 @@ export const isArchiveEligible = (report, today) => {
   return report.status === 'Reported' && daysBetween(report.date_lost_found, today) >= ARCHIVE_AFTER_DAYS;
 };
 
+// ---------- safe redirects ----------
+// After login the user goes back to the page they asked for. Only a page of this site is allowed,
+// never another address such as https://evil.example or //evil.example.
+export const safeRedirect = (value, fallback = 'index.html') =>
+  (typeof value === 'string' && /^[\w-]+\.html(\?[\w=&.%-]*)?$/.test(value) ? value : fallback);
+
+// ---------- statuses ----------
+export const REPORT_STATUSES = ['Reported', 'Claim Pending', 'Claimed', 'Archived'];
+export const CLAIM_STATUSES = ['Pending', 'Approved', 'Rejected', 'Pending Info'];
+export const CLAIM_DECISIONS = ['Approved', 'Rejected', 'Pending Info'];
+
+// What an administrator's decision does to the item's status.
+export const reportStatusAfterDecision = (decision) => {
+  if (!CLAIM_DECISIONS.includes(decision)) throw new ValidationError(`Decision must be one of: ${CLAIM_DECISIONS.join(', ')}.`, 'claim_status');
+  return { Approved: 'Claimed', Rejected: 'Reported', 'Pending Info': 'Claim Pending' }[decision];
+};
+
 // ---------- formatting (Intl) ----------
 const pesoFormat = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
 const dateFormat = new Intl.DateTimeFormat('en-PH', { dateStyle: 'long', timeZone: 'UTC' });
