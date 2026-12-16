@@ -4,6 +4,7 @@ import {
 } from '../../src/js/logic.js';
 import { categories, locations } from '../../src/js/config.js';
 import { HttpError } from '../errors.js';
+import { runMatching } from '../matching.js';
 
 const EDITABLE = ['item_name', 'category', 'color', 'brand', 'location', 'date_lost_found', 'description', 'reward_amount'];
 
@@ -16,17 +17,25 @@ const parseId = (value) => {
   return Number(value);
 };
 
-export const reportsRouter = (store) => {
+export const reportsRouter = ({ repo, auth }) => {
   const router = express.Router();
 
-  const loadReport = async (req) => {
-    const report = await store.findReport(parseId(req.params.id));
+  const loadReport = (req) => {
+    const report = repo.findReport(parseId(req.params.id));
     if (!report) throw new HttpError(404, 'Report not found.');
     return report;
   };
 
-  // GET /api/reports?q=&item_type=&category=&location=&from=&to=
-  router.get('/', async (req, res) => {
+  // Ownership rule: only the person who made the report may change or cancel it.
+  const loadOwnReport = (req) => {
+    const report = loadReport(req);
+    if (report.user_id !== req.user.user_id) throw new HttpError(403, 'You can only change your own reports.');
+    if (report.status !== 'Reported') throw new HttpError(409, `A report that is "${report.status}" can no longer be changed.`);
+    return report;
+  };
+
+  // ----- public: browse and search -----
+  router.get('/', (req, res) => {
     const filters = Object.fromEntries(['q', 'item_type', 'category', 'location', 'from', 'to'].map((key) => [key, text(req.query[key])]));
     if (filters.item_type && !['lost', 'found'].includes(filters.item_type)) {
       throw new ValidationError('item_type must be lost or found.', 'item_type');
@@ -36,59 +45,65 @@ export const reportsRouter = (store) => {
     if (filters.from && filters.to && filters.from > filters.to) {
       throw new ValidationError('The From date cannot be after the To date.', 'from');
     }
-    const all = await store.allReports();
-    res.json({ total: all.length, reports: filterReports(all, filters).sort(newestFirst) });
+    const everything = repo.allReports();
+    res.json({ total: everything.length, reports: filterReports(everything, filters).sort(newestFirst) });
   });
 
-  router.get('/:id', async (req, res) => {
-    res.json(await loadReport(req));
+  router.get('/:id', (req, res) => {
+    res.json(loadReport(req));
   });
 
-  // Likely matches for a lost report, best first. Found reports have none.
-  router.get('/:id/matches', async (req, res) => {
-    const report = await loadReport(req);
-    const matches = report.item_type === 'lost' ? findMatches(report, await store.allReports()) : [];
-    res.json({ matches });
+  router.get('/:id/matches', (req, res) => {
+    const report = loadReport(req);
+    res.json({ matches: report.item_type === 'lost' ? findMatches(report, repo.allReports()) : [] });
   });
 
-  router.post('/', async (req, res) => {
+  // ----- protected: need a valid token -----
+  router.post('/', auth.requireAuth, (req, res) => {
     const clean = validateReport(req.body ?? {}, today(), { categories, locations });
-    const report = await store.insertReport({ ...clean, status: 'Reported', report_date: today(), user_id: null });
+    const report = repo.insertReport({ ...clean, user_id: req.user.user_id, report_date: today(), status: 'Reported' });
+    const matches = runMatching(repo, report);
+    repo.log(req.user.user_id, report.report_id, `created ${report.item_type} report (${matches} possible matches)`);
     res.status(201).location(`/api/reports/${report.report_id}`).json(report);
   });
 
-  router.patch('/:id', async (req, res) => {
-    const existing = await loadReport(req);
+  router.patch('/:id', auth.requireAuth, (req, res) => {
+    const existing = loadOwnReport(req);
     const body = req.body ?? {};
     const readOnly = Object.keys(body).find((key) => !EDITABLE.includes(key));
     if (readOnly) throw new ValidationError(`${readOnly} cannot be changed.`, readOnly);
     if (Object.keys(body).length === 0) throw new ValidationError('Send at least one field to change.');
 
     const clean = validateReport({ ...existing, ...body }, today(), { categories, locations });
-    const changes = Object.fromEntries(EDITABLE.map((key) => [key, clean[key]]));
-    res.json(await store.updateReport(existing.report_id, changes));
+    const report = repo.updateReport(existing.report_id, Object.fromEntries(EDITABLE.map((key) => [key, clean[key]])));
+    runMatching(repo, report);
+    repo.log(req.user.user_id, report.report_id, 'updated report');
+    res.json(report);
   });
 
-  router.delete('/:id', async (req, res) => {
-    const report = await loadReport(req);
-    await store.removeReport(report.report_id);
+  router.delete('/:id', auth.requireAuth, (req, res) => {
+    const report = loadOwnReport(req);
+    repo.log(req.user.user_id, report.report_id, `cancelled report "${report.item_name}"`);
+    repo.removeReport(report.report_id);
     res.status(204).end();
   });
 
-  router.post('/:id/claims', async (req, res) => {
-    const report = await loadReport(req);
+  router.post('/:id/claims', auth.requireAuth, (req, res) => {
+    const report = loadReport(req);
     if (report.item_type !== 'found') throw new ValidationError('Only found items can be claimed.', 'id');
+    if (report.user_id === req.user.user_id) throw new HttpError(403, 'You cannot claim an item you reported yourself.');
+    if (report.status === 'Claimed' || report.status === 'Archived') throw new HttpError(409, `This item is already ${report.status.toLowerCase()}.`);
     const proof = validateClaim(req.body?.proof_description);
-    if (await store.hasPendingClaim(report.report_id)) throw new HttpError(409, 'This item already has a pending claim.');
+    if (repo.hasOpenClaim(report.report_id)) throw new HttpError(409, 'This item already has an open claim.');
 
-    const claim = await store.insertClaim({
+    const claim = repo.insertClaim({
       report_id: report.report_id,
-      claimant_user_id: null,
+      claimant_user_id: req.user.user_id,
       proof_description: proof,
-      proof_attachment: text(req.body?.proof_attachment) || null,
-      claim_status: 'Pending',
-      decision_date: null
+      proof_attachment: text(req.body?.proof_attachment) || null
     });
+    repo.updateReport(report.report_id, { status: 'Claim Pending' });
+    repo.log(req.user.user_id, report.report_id, 'submitted a claim');
     res.status(201).json(claim);
   });
 
