@@ -12,6 +12,6 @@ export default [
   { files: ['server/**/*.js', 'tests/**/*.js', 'eslint.config.js'], languageOptions: { globals: globals.node } },
   {
     files: ['src/js/views/**/*.js'],
-    rules: { 'no-restricted-imports': ['error', { patterns: ['**/model.js', '**/controller.js'] }] }
+    rules: { 'no-restricted-imports': ['error', { patterns: ['**/model.js', '**/controller.js', '**/auth-store.js'] }] }
   }
 ];
