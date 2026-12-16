@@ -1,0 +1,14 @@
+// Sample records. Replaced by data from the API in Activity 5 and the database in Activity 6.
+// Field names match the ERD: item_type, item_name, date_lost_found, reward_amount.
+export const items = [
+  { report_id: 1, item_type: 'lost', item_name: 'Black umbrella', category: 'Umbrellas', color: 'Black', brand: '', reward_amount: 100, location: 'Academic Building (AB)', date_lost_found: '2026-12-10', description: 'Long black umbrella with a wooden handle and a blue name tag.' },
+  { report_id: 2, item_type: 'found', item_name: 'Student ID holder', category: 'Wallet and IDs', color: 'Brown', brand: '', location: 'Canteen', date_lost_found: '2026-12-11', description: 'Brown leather holder with one ID inside. Name is hidden until claimed.' },
+  { report_id: 3, item_type: 'found', item_name: 'Phone charger', category: 'Electronics', color: 'White', brand: 'Anker', location: 'New Library', date_lost_found: '2026-12-09', description: 'White fast charger with a braided cable, left at a reading table.' },
+  { report_id: 4, item_type: 'lost', item_name: 'Navy backpack', category: 'Bags', color: 'Navy blue', brand: 'Jansport', reward_amount: 500, location: 'Gymnasium', date_lost_found: '2026-12-08', description: 'Navy backpack with a keychain shaped like a turtle and two notebooks inside.' },
+  { report_id: 5, item_type: 'found', item_name: 'House keys', category: 'Keys', color: 'Silver', brand: '', location: 'Guard House - Gate 1 (Main gate)', date_lost_found: '2026-12-12', description: 'Three keys on a red ring with a small bottle opener.' },
+  { report_id: 6, item_type: 'lost', item_name: 'Scientific calculator', category: 'Books and school supplies', color: 'Gray', brand: 'Casio', location: 'Old Library', date_lost_found: '2026-12-07', description: 'Casio fx-991 with initials written on the back cover.' },
+  { report_id: 7, item_type: 'found', item_name: 'Gray hoodie', category: 'Clothing and uniforms', color: 'Gray', brand: '', location: 'Grand Stand', date_lost_found: '2026-12-13', description: 'Gray zip hoodie, size medium, found on the bleachers.' },
+  { report_id: 8, item_type: 'lost', item_name: 'Wireless earbuds', category: 'Electronics', color: 'Black', brand: 'Redmi', location: 'Registrar office', date_lost_found: '2026-12-14', description: 'Black earbuds in a small charging case with a scratch on the lid.' },
+  { report_id: 9, item_type: 'found', item_name: 'Earbuds charging case', category: 'Electronics', color: 'Black', brand: '', location: 'Registrar office', date_lost_found: '2026-12-14', description: 'Small black charging case with a scratch on the lid, handed in at the counter.' },
+  { report_id: 10, item_type: 'found', item_name: 'Casio calculator', category: 'Books and school supplies', color: 'Gray', brand: 'Casio', location: 'New Library', date_lost_found: '2026-12-09', description: 'Gray scientific calculator left on a study table. Initials on the back.' }
+];
