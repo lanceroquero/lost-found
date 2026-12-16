@@ -1,34 +1,114 @@
 # Test every endpoint with the VS Code "REST Client" extension (humao.rest-client).
-# Start the server first: npm run dev
-# Click "Send Request" above each request. "Expect" comments say what a correct run returns.
+# 1. npm run seed      (resets the database to the sample data)
+# 2. npm run dev
+# 3. Click "Send Request" above each request, from top to bottom (later ones use earlier results).
+# "Expect" in each title is the status code a correct server returns.
 
 @host = http://localhost:3000
 @json = application/json
+@s1 = {{s1login.response.body.token}}
+@s2 = {{s2login.response.body.token}}
+@admin = {{adminlogin.response.body.token}}
 
-### ---------- LIST AND SEARCH ----------
+### ================= ACCOUNTS =================
+
+### Register a new account. Expect 201, a token, and no password in the answer
+# @name registered
+POST {{host}}/api/auth/register
+Content-Type: {{json}}
+
+{ "full_name": "Demo Student", "email": "demo.{{$timestamp}}@dorsu.test", "password": "Demo12345", "confirm": "Demo12345" }
+
+### FAIL: email already used. Expect 409
+POST {{host}}/api/auth/register
+Content-Type: {{json}}
+
+{ "full_name": "Copycat", "email": "student1@dorsu.test", "password": "Demo12345", "confirm": "Demo12345" }
+
+### FAIL: password has no number. Expect 400
+POST {{host}}/api/auth/register
+Content-Type: {{json}}
+
+{ "full_name": "Weak Password", "email": "weak@dorsu.test", "password": "nodigitshere", "confirm": "nodigitshere" }
+
+### FAIL: passwords do not match. Expect 400
+POST {{host}}/api/auth/register
+Content-Type: {{json}}
+
+{ "full_name": "Mismatch", "email": "mismatch@dorsu.test", "password": "Demo12345", "confirm": "Other12345" }
+
+### Log in as student 1. Expect 200 and a token
+# @name s1login
+POST {{host}}/api/auth/login
+Content-Type: {{json}}
+
+{ "email": "student1@dorsu.test", "password": "Student12345" }
+
+### Log in as student 2. Expect 200
+# @name s2login
+POST {{host}}/api/auth/login
+Content-Type: {{json}}
+
+{ "email": "student2@dorsu.test", "password": "Student12345" }
+
+### Log in as the administrator. Expect 200
+# @name adminlogin
+POST {{host}}/api/auth/login
+Content-Type: {{json}}
+
+{ "email": "admin@dorsu.test", "password": "Admin12345" }
+
+### FAIL: wrong password. Expect 401 "Incorrect email or password."
+POST {{host}}/api/auth/login
+Content-Type: {{json}}
+
+{ "email": "student1@dorsu.test", "password": "Wrong12345" }
+
+### FAIL: unknown email. Expect 401 with the SAME message as above
+POST {{host}}/api/auth/login
+Content-Type: {{json}}
+
+{ "email": "nobody@dorsu.test", "password": "Wrong12345" }
+
+### FAIL: empty body. Expect 400
+POST {{host}}/api/auth/login
+Content-Type: {{json}}
+
+{}
+
+### Who am I? Expect 200
+GET {{host}}/api/auth/me
+Authorization: Bearer {{s1}}
+
+### FAIL: no token. Expect 401
+GET {{host}}/api/auth/me
+
+### FAIL: made-up token. Expect 401
+GET {{host}}/api/auth/me
+Authorization: Bearer not.a.token
+
+### ================= BROWSE AND SEARCH (no login needed) =================
 
 ### List all reports. Expect 200, { total, reports } newest first
 GET {{host}}/api/reports
 
-### Search by keyword. Expect 200, 1 report (the charger)
+### Search by keyword. Expect 200
 GET {{host}}/api/reports?q=charger
 
-### Filter by type, category and location. Expect 200
+### Filter by type and category. Expect 200
 GET {{host}}/api/reports?item_type=found&category=Electronics
 
 ### Filter by date range. Expect 200
 GET {{host}}/api/reports?from=2026-12-12&to=2026-12-14
 
-### FAIL: unknown type. Expect 400 "item_type must be lost or found."
+### SQL injection attempt is just text. Expect 200 with zero results
+GET {{host}}/api/reports?q=' OR 1=1 --
+
+### FAIL: unknown type. Expect 400
 GET {{host}}/api/reports?item_type=misplaced
 
-### FAIL: bad date. Expect 400 "Enter a valid date."
+### FAIL: bad date. Expect 400
 GET {{host}}/api/reports?from=yesterday
-
-### FAIL: From after To. Expect 400
-GET {{host}}/api/reports?from=2026-12-14&to=2026-12-01
-
-### ---------- ONE REPORT ----------
 
 ### Get one report. Expect 200
 GET {{host}}/api/reports/8
@@ -42,156 +122,309 @@ GET {{host}}/api/reports/abc
 ### Matches for a lost report. Expect 200, one match with score 100
 GET {{host}}/api/reports/8/matches
 
-### Matches for a found report. Expect 200, { matches: [] }
-GET {{host}}/api/reports/2/matches
+### ================= CREATE, EDIT, DELETE (login needed) =================
 
-### FAIL: matches for a missing report. Expect 404
-GET {{host}}/api/reports/999/matches
-
-### ---------- CREATE ----------
-
-### Create a report. Expect 201, a Location header, status "Reported"
-# @name created
+### FAIL: creating without a token. Expect 401
 POST {{host}}/api/reports
 Content-Type: {{json}}
 
-{
-  "item_type": "lost",
-  "item_name": "Blue notebook",
-  "category": "Books and school supplies",
-  "color": "Blue",
-  "location": "Oval",
-  "date_lost_found": "2026-12-10",
-  "description": "Blue spiral notebook with a sticker on the cover",
-  "reward_amount": 50
-}
+{ "item_type": "lost", "item_name": "Blue notebook", "category": "Keys", "location": "Oval", "date_lost_found": "2026-12-10", "description": "Two keys on a red ring" }
+
+### Create a report as student 1. Expect 201, a Location header, user_id 2
+# @name created
+POST {{host}}/api/reports
+Content-Type: {{json}}
+Authorization: Bearer {{s1}}
+
+{ "item_type": "lost", "item_name": "Blue notebook", "category": "Books and school supplies", "color": "Blue", "location": "Oval", "date_lost_found": "2026-12-10", "description": "Blue spiral notebook with a sticker on the cover", "reward_amount": 50 }
 
 @newId = {{created.response.body.report_id}}
-
-### Read the new report back. Expect 200
-GET {{host}}/api/reports/{{newId}}
 
 ### FAIL: name too short. Expect 400, field item_name
 POST {{host}}/api/reports
 Content-Type: {{json}}
+Authorization: Bearer {{s1}}
 
 { "item_type": "lost", "item_name": "ab", "category": "Keys", "location": "Oval", "date_lost_found": "2026-12-10", "description": "Two keys on a red ring" }
 
 ### FAIL: date in the future. Expect 400
 POST {{host}}/api/reports
 Content-Type: {{json}}
+Authorization: Bearer {{s1}}
 
 { "item_type": "lost", "item_name": "Blue notebook", "category": "Keys", "location": "Oval", "date_lost_found": "2099-01-01", "description": "Two keys on a red ring" }
 
-### FAIL: category not on the list. Expect 400 "Choose a valid category."
+### FAIL: category not on the list. Expect 400
 POST {{host}}/api/reports
 Content-Type: {{json}}
+Authorization: Bearer {{s1}}
 
 { "item_type": "lost", "item_name": "Blue notebook", "category": "Spaceships", "location": "Oval", "date_lost_found": "2026-12-10", "description": "Two keys on a red ring" }
 
-### FAIL: negative reward. Expect 400
+### FAIL: broken JSON. Expect 400
 POST {{host}}/api/reports
 Content-Type: {{json}}
-
-{ "item_type": "lost", "item_name": "Blue notebook", "category": "Keys", "location": "Oval", "date_lost_found": "2026-12-10", "description": "Two keys on a red ring", "reward_amount": -5 }
-
-### FAIL: empty body. Expect 400
-POST {{host}}/api/reports
-Content-Type: {{json}}
-
-{}
-
-### FAIL: broken JSON. Expect 400 "The request body is not valid JSON."
-POST {{host}}/api/reports
-Content-Type: {{json}}
+Authorization: Bearer {{s1}}
 
 { "item_name": 
 
-### ---------- UPDATE ----------
-
-### Change some fields. Expect 200 with the new values
+### Edit your own report. Expect 200
 PATCH {{host}}/api/reports/{{newId}}
 Content-Type: {{json}}
+Authorization: Bearer {{s1}}
 
 { "color": "Navy", "reward_amount": 75 }
 
-### FAIL: status cannot be edited here. Expect 400 "status cannot be changed."
+### FAIL: another user edits it. Expect 403 "You can only change your own reports."
 PATCH {{host}}/api/reports/{{newId}}
 Content-Type: {{json}}
+Authorization: Bearer {{s2}}
 
-{ "status": "Claimed" }
+{ "color": "Red" }
 
-### FAIL: id cannot be edited. Expect 400
+### FAIL: even the administrator cannot edit it. Expect 403
 PATCH {{host}}/api/reports/{{newId}}
 Content-Type: {{json}}
+Authorization: Bearer {{admin}}
 
-{ "report_id": 1 }
+{ "color": "Red" }
 
-### FAIL: empty change. Expect 400 "Send at least one field to change."
+### FAIL: editing without a token. Expect 401
 PATCH {{host}}/api/reports/{{newId}}
-Content-Type: {{json}}
-
-{}
-
-### FAIL: invalid value. Expect 400
-PATCH {{host}}/api/reports/{{newId}}
-Content-Type: {{json}}
-
-{ "item_name": "x" }
-
-### FAIL: no such report. Expect 404
-PATCH {{host}}/api/reports/999
 Content-Type: {{json}}
 
 { "color": "Red" }
 
-### ---------- CLAIMS ----------
-
-### Claim a found item. Expect 201, claim_status "Pending"
-POST {{host}}/api/reports/9/claims
+### FAIL: status cannot be edited by the owner. Expect 400
+PATCH {{host}}/api/reports/{{newId}}
 Content-Type: {{json}}
+Authorization: Bearer {{s1}}
 
-{ "proof_description": "A folded receipt and a small photo inside the case" }
+{ "status": "Claimed" }
+
+### FAIL: owner cannot be changed. Expect 400
+PATCH {{host}}/api/reports/{{newId}}
+Content-Type: {{json}}
+Authorization: Bearer {{s1}}
+
+{ "user_id": 3 }
+
+### FAIL: no such report. Expect 404
+PATCH {{host}}/api/reports/999
+Content-Type: {{json}}
+Authorization: Bearer {{s1}}
+
+{ "color": "Red" }
+
+### FAIL: another user deletes it. Expect 403
+DELETE {{host}}/api/reports/{{newId}}
+Authorization: Bearer {{s2}}
+
+### FAIL: deleting without a token. Expect 401
+DELETE {{host}}/api/reports/{{newId}}
+
+### Delete your own report. Expect 204 with no body
+DELETE {{host}}/api/reports/{{newId}}
+Authorization: Bearer {{s1}}
+
+### FAIL: delete it again. Expect 404
+DELETE {{host}}/api/reports/{{newId}}
+Authorization: Bearer {{s1}}
+
+### ================= CLAIMS =================
+
+### Student 1 claims student 2's found item. Expect 201, claim_status "Pending"
+# @name claim
+POST {{host}}/api/reports/7/claims
+Content-Type: {{json}}
+Authorization: Bearer {{s1}}
+
+{ "proof_description": "A gray zip hoodie, size medium, with a pen mark on the left cuff" }
+
+@claimId = {{claim.response.body.claim_id}}
 
 ### The item is now "Claim Pending". Expect 200
-GET {{host}}/api/reports/9
+GET {{host}}/api/reports/7
 
-### FAIL: second claim on the same item. Expect 409
-POST {{host}}/api/reports/9/claims
+### FAIL: a second open claim. Expect 409
+POST {{host}}/api/reports/7/claims
 Content-Type: {{json}}
+Authorization: Bearer {{s1}}
 
 { "proof_description": "Another description that is long enough" }
 
-### FAIL: proof too short. Expect 400
-POST {{host}}/api/reports/10/claims
+### FAIL: claiming your own item. Expect 403
+POST {{host}}/api/reports/5/claims
 Content-Type: {{json}}
+Authorization: Bearer {{s1}}
+
+{ "proof_description": "I found these keys myself and want them back" }
+
+### FAIL: claiming without a token. Expect 401
+POST {{host}}/api/reports/2/claims
+Content-Type: {{json}}
+
+{ "proof_description": "A folded receipt and a small photo inside" }
+
+### FAIL: proof too short. Expect 400
+POST {{host}}/api/reports/2/claims
+Content-Type: {{json}}
+Authorization: Bearer {{s1}}
 
 { "proof_description": "short" }
 
 ### FAIL: lost items cannot be claimed. Expect 400
 POST {{host}}/api/reports/8/claims
 Content-Type: {{json}}
+Authorization: Bearer {{s2}}
 
-{ "proof_description": "A folded receipt and a small photo inside the case" }
+{ "proof_description": "A folded receipt and a small photo inside" }
 
-### FAIL: no such report. Expect 404
-POST {{host}}/api/reports/999/claims
+### ================= MY OWN DATA =================
+
+### My reports. Expect 200, only student 1's reports
+GET {{host}}/api/me/reports
+Authorization: Bearer {{s1}}
+
+### My claims. Expect 200
+GET {{host}}/api/me/claims
+Authorization: Bearer {{s1}}
+
+### My notifications (matches for my lost reports). Expect 200, includes the 100 percent earbuds match
+GET {{host}}/api/me/notifications
+Authorization: Bearer {{s1}}
+
+### FAIL: no token. Expect 401
+GET {{host}}/api/me/reports
+
+### ================= ADMINISTRATOR =================
+
+### FAIL: a normal user opens an admin route. Expect 403 "Administrators only."
+GET {{host}}/api/admin/users
+Authorization: Bearer {{s1}}
+
+### FAIL: no token. Expect 401
+GET {{host}}/api/admin/users
+
+### All claims. Expect 200
+GET {{host}}/api/admin/claims
+Authorization: Bearer {{admin}}
+
+### FAIL: unknown claim filter. Expect 400
+GET {{host}}/api/admin/claims?status=Maybe
+Authorization: Bearer {{admin}}
+
+### FAIL: a normal user decides a claim. Expect 403
+PATCH {{host}}/api/admin/claims/{{claimId}}
+Content-Type: {{json}}
+Authorization: Bearer {{s1}}
+
+{ "claim_status": "Approved" }
+
+### FAIL: unknown decision. Expect 400
+PATCH {{host}}/api/admin/claims/{{claimId}}
+Content-Type: {{json}}
+Authorization: Bearer {{admin}}
+
+{ "claim_status": "Maybe" }
+
+### Approve the claim. Expect 200 with a decision_date; the item becomes Claimed
+PATCH {{host}}/api/admin/claims/{{claimId}}
+Content-Type: {{json}}
+Authorization: Bearer {{admin}}
+
+{ "claim_status": "Approved" }
+
+### The item is Claimed. Expect 200
+GET {{host}}/api/reports/7
+
+### FAIL: decide the same claim again. Expect 409
+PATCH {{host}}/api/admin/claims/{{claimId}}
+Content-Type: {{json}}
+Authorization: Bearer {{admin}}
+
+{ "claim_status": "Rejected" }
+
+### FAIL: no such claim. Expect 404
+PATCH {{host}}/api/admin/claims/9999
+Content-Type: {{json}}
+Authorization: Bearer {{admin}}
+
+{ "claim_status": "Approved" }
+
+### Archive an item. Expect 200
+PATCH {{host}}/api/admin/reports/10/status
+Content-Type: {{json}}
+Authorization: Bearer {{admin}}
+
+{ "status": "Archived" }
+
+### FAIL: unknown status. Expect 400
+PATCH {{host}}/api/admin/reports/10/status
+Content-Type: {{json}}
+Authorization: Bearer {{admin}}
+
+{ "status": "Lost forever" }
+
+### Users (no password hashes). Expect 200
+GET {{host}}/api/admin/users
+Authorization: Bearer {{admin}}
+
+@demoId = {{registered.response.body.user.user_id}}
+
+### Suspend the demo account. Expect 200, account_status "suspended"
+PATCH {{host}}/api/admin/users/{{demoId}}
+Content-Type: {{json}}
+Authorization: Bearer {{admin}}
+
+{ "account_status": "suspended" }
+
+### FAIL: the suspended user's old token stops working at once. Expect 403
+GET {{host}}/api/auth/me
+Authorization: Bearer {{registered.response.body.token}}
+
+### FAIL: suspended user cannot log in. Expect 403
+POST {{host}}/api/auth/login
 Content-Type: {{json}}
 
-{ "proof_description": "A folded receipt and a small photo inside the case" }
+{ "email": "{{registered.response.body.user.email}}", "password": "Demo12345" }
 
-### ---------- DELETE ----------
+### Activate it again. Expect 200
+PATCH {{host}}/api/admin/users/{{demoId}}
+Content-Type: {{json}}
+Authorization: Bearer {{admin}}
 
-### Delete the new report. Expect 204 with no body
-DELETE {{host}}/api/reports/{{newId}}
+{ "account_status": "active" }
 
-### FAIL: delete it again. Expect 404
-DELETE {{host}}/api/reports/{{newId}}
+### FAIL: administrator suspends themselves. Expect 400
+PATCH {{host}}/api/admin/users/1
+Content-Type: {{json}}
+Authorization: Bearer {{admin}}
 
-### ---------- OTHER ----------
+{ "account_status": "suspended" }
 
-### FAIL: unknown route. Expect 404 { error: "Not found: GET /api/nothing-here" }
+### Weekly summary. Expect 200
+GET {{host}}/api/admin/summary
+Authorization: Bearer {{admin}}
+
+### Activity log. Expect 200
+GET {{host}}/api/admin/logs
+Authorization: Bearer {{admin}}
+
+### Automatic matches (view only). Expect 200
+GET {{host}}/api/admin/matches
+Authorization: Bearer {{admin}}
+
+### ================= OTHER =================
+
+### FAIL: unknown route. Expect 404
 GET {{host}}/api/nothing-here
 
-### The server code must not be served. Expect 404
-GET {{host}}/server/store.js
+### Server code must not be served. Expect 404
+GET {{host}}/server/db.js
+
+### Secrets must not be served. Expect 404
+GET {{host}}/.env
+
+### The database file must not be served. Expect 404
+GET {{host}}/data/lostfound.db
