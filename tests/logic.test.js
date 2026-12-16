@@ -72,3 +72,24 @@ test('formatReward and formatDate use Intl', () => {
   assert.throws(() => formatDate('10/12/2026'), ValidationError);
   assert.equal(daysBetween('2026-12-01', '2026-12-15'), 14);
 });
+
+import { filterReports, validateLogin, validateRegistration } from '../src/js/logic.js';
+
+test('filterReports combines keyword, type, category and location', () => {
+  const rows = [
+    { name: 'Black umbrella', description: 'wooden handle', color: 'Black', brand: '', type: 'lost', category: 'Umbrellas', location: 'Oval' },
+    { name: 'Gray hoodie', description: 'zip', color: 'Gray', brand: '', type: 'found', category: 'Clothing and uniforms', location: 'Grand Stand' }
+  ];
+  assert.equal(filterReports(rows, {}).length, 2);
+  assert.equal(filterReports(rows, { q: 'WOODEN' }).length, 1);
+  assert.equal(filterReports(rows, { type: 'found' })[0].name, 'Gray hoodie');
+  assert.equal(filterReports(rows, { type: 'lost', location: 'Grand Stand' }).length, 0);
+});
+
+test('validateLogin and validateRegistration throw on bad input', () => {
+  assert.deepEqual(validateLogin({ email: ' a@b.co ', password: 'x' }), { email: 'a@b.co', password: 'x' });
+  assert.throws(() => validateLogin({ email: 'nope', password: 'x' }), ValidationError);
+  assert.throws(() => validateRegistration({ full_name: 'Al', email: 'a@b.co', password: 'abcdefgh', confirm: 'abcdefgh' }), /number/);
+  assert.throws(() => validateRegistration({ full_name: 'Al', email: 'a@b.co', password: 'abcdefg1', confirm: 'abcdefg2' }), /do not match/);
+  assert.equal(validateRegistration({ full_name: 'Al', email: 'a@b.co', password: 'abcdefg1', confirm: 'abcdefg1' }).email, 'a@b.co');
+});

@@ -1,12 +1,12 @@
 # DOrSU Lost & Found Management System
 
-ITPFE 1 project. Current stage: **Activity 2 (Client-side application logic)**, Git tag `activity-2`. Activity 1 is tag `activity-1`.
+ITPFE 1 project. Current stage: **Activity 3 (MVC design)**, Git tag `activity-3`. Earlier stages are tags `activity-1` and `activity-2`.
 
 ## Run it
 ES modules do not load from `file://`, so serve the folder:
 
     npm run dev        # uses npx serve, then open the printed URL
-    npm test           # runs the unit tests for src/js/logic.js (Node 18+)
+    npm test           # unit tests for logic.js and model.js, plus MVC rule checks (Node 18+)
 
 or use the VS Code "Live Server" extension on `index.html`.
 
@@ -17,8 +17,10 @@ or use the VS Code "Live Server" extension on `index.html`.
 - `login.html` log in / create account with inline validation
 - `src/css/style.css` responsive styles
 - `src/js/logic.js` pure business rules (validation, match score, archive rule, Intl formatting). No DOM.
-- `tests/logic.test.js` unit tests for logic.js
-- `src/js/` ES modules: `data.js` (sample data), `utils.js`, `validate.js` (form prevalidation), one script per page
+- `tests/` unit tests for logic.js and model.js, and `architecture.test.js` which checks the MVC rules
+- `src/js/model.js` application state (no DOM). `src/js/controller.js` connects model and views.
+- `src/js/views/` one class per screen, all extending `View.js`. Views never import the model.
+- `src/js/` also: `data.js` (sample data), `utils.js`, `validate.js` (form prevalidation helper)
 - `assets/` hero.webp, guide.mp4, guide.vtt (captions)
 
 Data is sample data and nothing is saved yet. The server arrives in Activity 5 and the database in Activity 6.

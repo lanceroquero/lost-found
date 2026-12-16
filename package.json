@@ -1,6 +1,6 @@
 {
   "name": "dorsu-lost-found",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "DOrSU Lost & Found Management System (ITPFE 1 project)",
