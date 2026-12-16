@@ -1,14 +1,14 @@
 import View from './View.js';
 import { escapeHtml } from '../utils.js';
-import { formatDate, formatReward } from '../logic.js';
+import { formatDate, formatReward, formatType } from '../logic.js';
 
 class ResultsView extends View {
   constructor() {
     super('#results-view');
   }
 
-  _card({ id, type, name, category, location, date, reward }) {
-    const label = type === 'lost' ? 'Lost' : 'Found';
+  _card({ id, item_type: type, item_name: name, category, location, date_lost_found: date, reward_amount: reward }) {
+    const label = formatType(type);
     return `
       <li class="${type}">
         <span class="badge ${type}">${label}</span>

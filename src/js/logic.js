@@ -69,7 +69,7 @@ export const requireNonNegative = (amount, label, field = '') => {
 };
 
 // ---------- reports ----------
-// Input uses the form's field names; output uses the item shape used across the app.
+// Input and output use the same field names as the form and the ERD.
 export const validateReport = (report, today) => {
   if (!report || typeof report !== 'object') fail('', 'A report is required.');
   const { item_type, item_name, category, color = '', brand = '', location, date_lost_found, description, reward_amount = '' } = report;
@@ -77,15 +77,15 @@ export const validateReport = (report, today) => {
 
   const date = requireText(date_lost_found, 'Date', 'date_lost_found');
   return {
-    type: item_type,
-    name: requireMinLength(item_name, 3, 'Item name', 'item_name'),
+    item_type,
+    item_name: requireMinLength(item_name, 3, 'Item name', 'item_name'),
     category: requireText(category, 'Category', 'category'),
     color: String(color).trim(),
     brand: String(brand).trim(),
     location: requireText(location, 'Location', 'location'),
-    date: requireNotFuture(date, today, 'Date', 'date_lost_found'),
+    date_lost_found: requireNotFuture(date, today, 'Date', 'date_lost_found'),
     description: requireMinLength(description, 15, 'Description', 'description'),
-    reward: item_type === 'lost' && String(reward_amount).trim() !== ''
+    reward_amount: item_type === 'lost' && String(reward_amount).trim() !== ''
       ? requireNonNegative(Number(reward_amount), 'Reward', 'reward_amount')
       : null
   };
@@ -94,13 +94,13 @@ export const validateReport = (report, today) => {
 export const validateClaim = (proof) => requireMinLength(proof, 20, 'Proof', 'proof_description');
 
 // ---------- search and accounts ----------
-export const filterReports = (reports, { q = '', type = '', category = '', location = '' } = {}) => {
+export const filterReports = (reports, { q = '', item_type = '', category = '', location = '' } = {}) => {
   const needle = q.trim().toLowerCase();
   return reports.filter((r) =>
-    (!type || r.type === type) &&
+    (!item_type || r.item_type === item_type) &&
     (!category || r.category === category) &&
     (!location || r.location === location) &&
-    (!needle || `${r.name} ${r.description} ${r.color} ${r.brand}`.toLowerCase().includes(needle))
+    (!needle || `${r.item_name} ${r.description} ${r.color} ${r.brand}`.toLowerCase().includes(needle))
   );
 };
 
@@ -124,7 +124,7 @@ const same = (a = '', b = '') => a.trim().toLowerCase() === b.trim().toLowerCase
 // Score 0-100: category 35, color 20, location 25, date proximity 20.
 export const computeMatchScore = (lost, found) => {
   if (!lost || !found) throw new ValidationError('Both a lost and a found report are needed.');
-  if (lost.type !== 'lost' || found.type !== 'found') {
+  if (lost.item_type !== 'lost' || found.item_type !== 'found') {
     throw new ValidationError('A match needs one lost report and one found report.');
   }
   let score = 0;
@@ -132,7 +132,7 @@ export const computeMatchScore = (lost, found) => {
   if (lost.color && found.color && same(lost.color, found.color)) score += 20;
   if (same(lost.location, found.location)) score += 25;
 
-  const gap = daysBetween(lost.date, found.date); // a found item cannot predate the loss
+  const gap = daysBetween(lost.date_lost_found, found.date_lost_found); // a found item cannot predate the loss
   if (gap >= 0) score += gap <= 1 ? 20 : gap <= 3 ? 15 : gap <= 7 ? 10 : gap <= 14 ? 5 : 0;
   return score;
 };
@@ -146,7 +146,7 @@ export const isMatch = (score, threshold = MATCH_THRESHOLD) => {
 // Likely matches for one lost report, best first.
 export const findMatches = (lost, candidates, threshold = MATCH_THRESHOLD) =>
   candidates
-    .filter((report) => report.type === 'found')
+    .filter((report) => report.item_type === 'found')
     .map((report) => ({ report, score: computeMatchScore(lost, report) }))
     .filter(({ score }) => isMatch(score, threshold))
     .sort((a, b) => b.score - a.score);
@@ -154,12 +154,17 @@ export const findMatches = (lost, candidates, threshold = MATCH_THRESHOLD) =>
 // ---------- status ----------
 export const isArchiveEligible = (report, today) => {
   if (!report) throw new ValidationError('A report is required.');
-  return report.status === 'Reported' && daysBetween(report.date, today) >= ARCHIVE_AFTER_DAYS;
+  return report.status === 'Reported' && daysBetween(report.date_lost_found, today) >= ARCHIVE_AFTER_DAYS;
 };
 
 // ---------- formatting (Intl) ----------
 const pesoFormat = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
 const dateFormat = new Intl.DateTimeFormat('en-PH', { dateStyle: 'long', timeZone: 'UTC' });
+
+export const formatType = (type) => {
+  if (!['lost', 'found'].includes(type)) throw new ValidationError('Type must be lost or found.', 'item_type');
+  return type === 'lost' ? 'Lost' : 'Found';
+};
 
 export const formatReward = (amount) => pesoFormat.format(requireNonNegative(amount, 'Reward'));
 export const formatDate = (value) => dateFormat.format(new Date(toUtcDay(value)));

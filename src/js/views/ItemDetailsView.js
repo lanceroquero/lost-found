@@ -1,6 +1,6 @@
 import View from './View.js';
 import { escapeHtml } from '../utils.js';
-import { formatDate, formatReward } from '../logic.js';
+import { formatDate, formatReward, formatType } from '../logic.js';
 
 class ItemDetailsView extends View {
   constructor() {
@@ -9,14 +9,14 @@ class ItemDetailsView extends View {
 
   render(item) {
     super.render(item);
-    document.title = `${item.name} | DOrSU Lost & Found`;
+    document.title = `${item.item_name} | DOrSU Lost & Found`;
   }
 
   _generateMarkup() {
-    const { type, name, category, color, brand, location, date, description, reward } = this._data;
+    const { item_type: type, item_name: name, category, color, brand, location, date_lost_found: date, description, reward_amount: reward } = this._data;
     return `
       <h1>${escapeHtml(name)}</h1>
-      <p><span class="badge ${type}">${type === 'lost' ? 'Lost' : 'Found'}</span></p>
+      <p><span class="badge ${type}">${formatType(type)}</span></p>
       <dl>
         <dt>Category</dt><dd>${escapeHtml(category)}</dd>
         <dt>Color</dt><dd>${escapeHtml(color) || 'Not given'}</dd>
