@@ -15,7 +15,10 @@ class ClaimView extends View {
   }
 
   _generateMarkup() {
-    const { submitted = false, error = '' } = this._data;
+    const { submitted = false, error = '', loggedIn = false, next = 'index.html' } = this._data;
+    if (!loggedIn) {
+      return `<h2>Is this yours?</h2><p class="panel"><a href="login.html?next=${encodeURIComponent(next)}">Log in</a> to submit a claim. An administrator checks your proof before the item is released.</p>`;
+    }
     return `
       <h2>Is this yours?</h2>
       <form id="claim-form" class="stack" novalidate>
