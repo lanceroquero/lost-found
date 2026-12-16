@@ -62,6 +62,16 @@ export const requireNotFuture = (value, today, label, field = '') => {
   return value;
 };
 
+export const requireOneOf = (value, allowed, label, field = '') => {
+  if (!allowed.includes(value)) fail(field, `Choose a valid ${label.toLowerCase()}.`);
+  return value;
+};
+
+export const requireDate = (value, field = '') => {
+  toUtcDay(value, field);
+  return value;
+};
+
 export const requireNonNegative = (amount, label, field = '') => {
   if (typeof amount !== 'number' || !Number.isFinite(amount)) fail(field, `${label} must be a number.`);
   if (amount < 0) fail(field, `${label} cannot be negative.`);
@@ -70,36 +80,43 @@ export const requireNonNegative = (amount, label, field = '') => {
 
 // ---------- reports ----------
 // Input and output use the same field names as the form and the ERD.
-export const validateReport = (report, today) => {
+// Pass { categories, locations } to also check that the chosen values are on the allowed lists.
+export const validateReport = (report, today, { categories, locations } = {}) => {
   if (!report || typeof report !== 'object') fail('', 'A report is required.');
-  const { item_type, item_name, category, color = '', brand = '', location, date_lost_found, description, reward_amount = '' } = report;
+  const { item_type, item_name, category, color, brand, location, date_lost_found, description, reward_amount } = report;
   if (!['lost', 'found'].includes(item_type)) fail('item_type', 'Choose whether the item was lost or found.');
 
   const date = requireText(date_lost_found, 'Date', 'date_lost_found');
+  const cleanCategory = requireText(category, 'Category', 'category');
+  const cleanLocation = requireText(location, 'Location', 'location');
+  if (categories) requireOneOf(cleanCategory, categories, 'Category', 'category');
+  if (locations) requireOneOf(cleanLocation, locations, 'Location', 'location');
+
+  const hasReward = item_type === 'lost' && reward_amount !== null && reward_amount !== undefined && String(reward_amount).trim() !== '';
   return {
     item_type,
     item_name: requireMinLength(item_name, 3, 'Item name', 'item_name'),
-    category: requireText(category, 'Category', 'category'),
-    color: String(color).trim(),
-    brand: String(brand).trim(),
-    location: requireText(location, 'Location', 'location'),
+    category: cleanCategory,
+    color: String(color ?? '').trim(),
+    brand: String(brand ?? '').trim(),
+    location: cleanLocation,
     date_lost_found: requireNotFuture(date, today, 'Date', 'date_lost_found'),
     description: requireMinLength(description, 15, 'Description', 'description'),
-    reward_amount: item_type === 'lost' && String(reward_amount).trim() !== ''
-      ? requireNonNegative(Number(reward_amount), 'Reward', 'reward_amount')
-      : null
+    reward_amount: hasReward ? requireNonNegative(Number(reward_amount), 'Reward', 'reward_amount') : null
   };
 };
 
 export const validateClaim = (proof) => requireMinLength(proof, 20, 'Proof', 'proof_description');
 
 // ---------- search and accounts ----------
-export const filterReports = (reports, { q = '', item_type = '', category = '', location = '' } = {}) => {
+export const filterReports = (reports, { q = '', item_type = '', category = '', location = '', from = '', to = '' } = {}) => {
   const needle = q.trim().toLowerCase();
   return reports.filter((r) =>
     (!item_type || r.item_type === item_type) &&
     (!category || r.category === category) &&
     (!location || r.location === location) &&
+    (!from || r.date_lost_found >= from) &&
+    (!to || r.date_lost_found <= to) &&
     (!needle || `${r.item_name} ${r.description} ${r.color} ${r.brand}`.toLowerCase().includes(needle))
   );
 };
