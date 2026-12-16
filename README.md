@@ -24,3 +24,5 @@ or use the VS Code "Live Server" extension on `index.html`.
 - `assets/` hero.webp, guide.mp4, guide.vtt (captions)
 
 Data is sample data and nothing is saved yet. The server arrives in Activity 5 and the database in Activity 6.
+
+TEST
