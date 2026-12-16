@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="src/css/style.css"><title>Report an item | DOrSU Lost &amp; Found</title></head>
-<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="index.html"><span class="tag-mark" aria-hidden="true"></span>DOrSU Lost &amp; Found</a><nav aria-label="Main"><a href="index.html">Browse</a><a href="report.html">Report an item</a><a href="login.html">Log in</a></nav></header>
+<body data-page="report"><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="index.html"><span class="tag-mark" aria-hidden="true"></span>DOrSU Lost &amp; Found</a><nav aria-label="Main"><a href="index.html">Browse</a><a href="report.html">Report an item</a><a href="login.html">Log in</a></nav></header>
 <main id="main" class="wrap narrow">
   <h1>Report an item</h1>
   <p class="muted">Give enough detail that the owner (or the finder) can recognize it. Fields marked with * are required.</p>
@@ -27,7 +27,8 @@
     <p class="actions"><button class="btn primary" type="submit">Submit report</button></p>
   </form>
   <section id="confirmation" class="panel" hidden aria-live="polite"></section>
+  <div id="matches"></div>
 </main><footer class="site-footer"><p>DOrSU Lost &amp; Found Management System. ITPFE 1 project, <span id="year"></span>.</p></footer>
 <script type="module" src="src/js/main.js"></script>
-<script type="module" src="src/js/report.js"></script>
+<script type="module" src="src/js/controller.js"></script>
 </body></html>

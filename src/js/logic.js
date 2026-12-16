@@ -93,6 +93,31 @@ export const validateReport = (report, today) => {
 
 export const validateClaim = (proof) => requireMinLength(proof, 20, 'Proof', 'proof_description');
 
+// ---------- search and accounts ----------
+export const filterReports = (reports, { q = '', type = '', category = '', location = '' } = {}) => {
+  const needle = q.trim().toLowerCase();
+  return reports.filter((r) =>
+    (!type || r.type === type) &&
+    (!category || r.category === category) &&
+    (!location || r.location === location) &&
+    (!needle || `${r.name} ${r.description} ${r.color} ${r.brand}`.toLowerCase().includes(needle))
+  );
+};
+
+export const validateLogin = ({ email, password } = {}) => ({
+  email: requireEmail(email),
+  password: requireText(password, 'Password', 'password')
+});
+
+export const validateRegistration = ({ full_name, email, password, confirm } = {}) => {
+  const name = requireMinLength(full_name, 2, 'Full name', 'full_name');
+  const mail = requireEmail(email);
+  if (typeof password !== 'string' || password.length < 8) fail('password', 'Password must be at least 8 characters.');
+  requireDigit(password, 'Password', 'password');
+  if (password !== confirm) fail('confirm', 'The passwords do not match.');
+  return { full_name: name, email: mail };
+};
+
 // ---------- matching ----------
 const same = (a = '', b = '') => a.trim().toLowerCase() === b.trim().toLowerCase();
 

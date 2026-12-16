@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="src/css/style.css"><title>Log in or register | DOrSU Lost &amp; Found</title></head>
-<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="index.html"><span class="tag-mark" aria-hidden="true"></span>DOrSU Lost &amp; Found</a><nav aria-label="Main"><a href="index.html">Browse</a><a href="report.html">Report an item</a><a href="login.html">Log in</a></nav></header>
+<body data-page="login"><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="index.html"><span class="tag-mark" aria-hidden="true"></span>DOrSU Lost &amp; Found</a><nav aria-label="Main"><a href="index.html">Browse</a><a href="report.html">Report an item</a><a href="login.html">Log in</a></nav></header>
 <main id="main" class="wrap narrow">
   <h1>Welcome</h1>
+  <div id="auth">
   <div class="tabs" role="tablist" aria-label="Account">
     <button role="tab" id="tab-login" aria-selected="true" aria-controls="login-form" class="tab">Log in</button>
     <button role="tab" id="tab-register" aria-selected="false" aria-controls="register-form" class="tab">Create account</button>
@@ -19,8 +20,9 @@
     <div class="field"><label for="confirm">Confirm password</label><input id="confirm" name="confirm" type="password" autocomplete="new-password" aria-describedby="confirm-error"><p class="error" id="confirm-error" role="alert"></p></div>
     <p class="actions"><button class="btn primary" type="submit">Create account</button></p>
   </form>
-  <p id="auth-status" class="panel" hidden aria-live="polite"></p>
+  <p class="panel" data-status hidden aria-live="polite"></p>
+  </div>
 </main><footer class="site-footer"><p>DOrSU Lost &amp; Found Management System. ITPFE 1 project, <span id="year"></span>.</p></footer>
 <script type="module" src="src/js/main.js"></script>
-<script type="module" src="src/js/login.js"></script>
+<script type="module" src="src/js/controller.js"></script>
 </body></html>
