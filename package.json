@@ -1,11 +1,12 @@
 {
   "name": "dorsu-lost-found",
-  "version": "0.3.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "description": "DOrSU Lost & Found Management System (ITPFE 1 project)",
   "scripts": {
-    "dev": "npx serve .",
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
     "test": "node --test",
     "lint": "eslint ."
   },
@@ -13,5 +14,8 @@
     "@eslint/js": "^10.0.1",
     "eslint": "^10.17.0",
     "globals": "^17.15.0"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
   }
 }
