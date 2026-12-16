@@ -1,0 +1,140 @@
+// Business rules as pure functions: no DOM, no network, no reading the clock.
+// Anything that depends on "today" receives it as an argument.
+
+export const MATCH_THRESHOLD = 60;
+export const ARCHIVE_AFTER_DAYS = 90;
+
+export class ValidationError extends Error {
+  constructor(message, field = '') {
+    super(message);
+    this.name = 'ValidationError';
+    this.field = field;
+  }
+}
+
+const fail = (field, message) => {
+  throw new ValidationError(message, field);
+};
+
+// ---------- dates ----------
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+// Turn 'YYYY-MM-DD' into a UTC timestamp, or throw if it is not a real date.
+const toUtcDay = (value, field = '') => {
+  const match = ISO_DATE.exec(String(value));
+  if (!match) fail(field, 'Enter a valid date.');
+  const [year, month, day] = match.slice(1).map(Number);
+  const time = Date.UTC(year, month - 1, day);
+  const check = new Date(time);
+  if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) {
+    fail(field, 'Enter a valid date.');
+  }
+  return time;
+};
+
+export const daysBetween = (from, to) => Math.round((toUtcDay(to) - toUtcDay(from)) / 86_400_000);
+
+// ---------- small validators (return the cleaned value or throw) ----------
+export const requireText = (value, label, field = '') => {
+  if (typeof value !== 'string' || !value.trim()) fail(field, `${label} is required.`);
+  return value.trim();
+};
+
+export const requireMinLength = (value, min, label, field = '') => {
+  const text = requireText(value, label, field);
+  if (text.length < min) fail(field, `${label} must be at least ${min} characters.`);
+  return text;
+};
+
+export const requireEmail = (value, field = 'email') => {
+  const text = requireText(value, 'Email', field);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) fail(field, 'Enter a valid email address, like name@example.com.');
+  return text;
+};
+
+export const requireDigit = (value, label, field = '') => {
+  if (!/\d/.test(String(value))) fail(field, `${label} must include at least one number.`);
+  return value;
+};
+
+export const requireNotFuture = (value, today, label, field = '') => {
+  if (daysBetween(today, value) > 0) fail(field, `${label} cannot be in the future.`);
+  return value;
+};
+
+export const requireNonNegative = (amount, label, field = '') => {
+  if (typeof amount !== 'number' || !Number.isFinite(amount)) fail(field, `${label} must be a number.`);
+  if (amount < 0) fail(field, `${label} cannot be negative.`);
+  return amount;
+};
+
+// ---------- reports ----------
+// Input uses the form's field names; output uses the item shape used across the app.
+export const validateReport = (report, today) => {
+  if (!report || typeof report !== 'object') fail('', 'A report is required.');
+  const { item_type, item_name, category, color = '', brand = '', location, date_lost_found, description, reward_amount = '' } = report;
+  if (!['lost', 'found'].includes(item_type)) fail('item_type', 'Choose whether the item was lost or found.');
+
+  const date = requireText(date_lost_found, 'Date', 'date_lost_found');
+  return {
+    type: item_type,
+    name: requireMinLength(item_name, 3, 'Item name', 'item_name'),
+    category: requireText(category, 'Category', 'category'),
+    color: String(color).trim(),
+    brand: String(brand).trim(),
+    location: requireText(location, 'Location', 'location'),
+    date: requireNotFuture(date, today, 'Date', 'date_lost_found'),
+    description: requireMinLength(description, 15, 'Description', 'description'),
+    reward: item_type === 'lost' && String(reward_amount).trim() !== ''
+      ? requireNonNegative(Number(reward_amount), 'Reward', 'reward_amount')
+      : null
+  };
+};
+
+export const validateClaim = (proof) => requireMinLength(proof, 20, 'Proof', 'proof_description');
+
+// ---------- matching ----------
+const same = (a = '', b = '') => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+// Score 0-100: category 35, color 20, location 25, date proximity 20.
+export const computeMatchScore = (lost, found) => {
+  if (!lost || !found) throw new ValidationError('Both a lost and a found report are needed.');
+  if (lost.type !== 'lost' || found.type !== 'found') {
+    throw new ValidationError('A match needs one lost report and one found report.');
+  }
+  let score = 0;
+  if (same(lost.category, found.category)) score += 35;
+  if (lost.color && found.color && same(lost.color, found.color)) score += 20;
+  if (same(lost.location, found.location)) score += 25;
+
+  const gap = daysBetween(lost.date, found.date); // a found item cannot predate the loss
+  if (gap >= 0) score += gap <= 1 ? 20 : gap <= 3 ? 15 : gap <= 7 ? 10 : gap <= 14 ? 5 : 0;
+  return score;
+};
+
+export const isMatch = (score, threshold = MATCH_THRESHOLD) => {
+  if (typeof score !== 'number' || Number.isNaN(score)) throw new ValidationError('Score must be a number.');
+  if (typeof threshold !== 'number' || Number.isNaN(threshold)) throw new ValidationError('Threshold must be a number.');
+  return score >= threshold;
+};
+
+// Likely matches for one lost report, best first.
+export const findMatches = (lost, candidates, threshold = MATCH_THRESHOLD) =>
+  candidates
+    .filter((report) => report.type === 'found')
+    .map((report) => ({ report, score: computeMatchScore(lost, report) }))
+    .filter(({ score }) => isMatch(score, threshold))
+    .sort((a, b) => b.score - a.score);
+
+// ---------- status ----------
+export const isArchiveEligible = (report, today) => {
+  if (!report) throw new ValidationError('A report is required.');
+  return report.status === 'Reported' && daysBetween(report.date, today) >= ARCHIVE_AFTER_DAYS;
+};
+
+// ---------- formatting (Intl) ----------
+const pesoFormat = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
+const dateFormat = new Intl.DateTimeFormat('en-PH', { dateStyle: 'long', timeZone: 'UTC' });
+
+export const formatReward = (amount) => pesoFormat.format(requireNonNegative(amount, 'Reward'));
+export const formatDate = (value) => dateFormat.format(new Date(toUtcDay(value)));
