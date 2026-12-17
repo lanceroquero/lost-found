@@ -18,7 +18,7 @@ export const authRouter = ({ repo, auth, bcryptRounds }) => {
     try {
       user = repo.createUser({ full_name, email, password_hash });
     } catch (error) {
-      if (error.code === 'SQLITE_CONSTRAINT_UNIQUE') throw new HttpError(409, 'An account with this email already exists.');
+      if (/UNIQUE constraint failed/.test(error.message)) throw new HttpError(409, 'An account with this email already exists.');
       throw error;
     }
     repo.log(user.user_id, null, 'registered');
