@@ -5,7 +5,7 @@ ITPFE 1 project. Current stage: **Activity 6 (Database and basic auth)**, Git ta
 Students, faculty and staff report lost and found items, get notified about likely matches, and claim items. An administrator checks proof of ownership before anything is released.
 
 ## Run it
-Needs Node 20 or newer.
+Needs Node 22.13 or newer (check with `node -v`). The database is SQLite built into Node, so there is nothing to compile.
 
     npm install
     cp .env.example .env     # then edit .env: set JWT_SECRET to a long random value
@@ -30,7 +30,7 @@ Never use these passwords outside your own computer.
 - `public/` the HTML pages: browse, item details, report form, login/register, my reports, notifications, admin
 - `src/js/model.js` state and `fetch` calls (no DOM). `controller.js` connects model and views. `views/` one class per screen, all extending `View.js`. Views never import the model.
 - `src/js/logic.js` pure business rules shared by browser and server (validation, match score, filters, statuses). `config.js` shared category and location lists.
-- `server/` Express app: `app.js` (middleware order), `db.js` (SQLite schema), `repository.js` (all SQL), `routes/` (`auth`, `reports`, `me`, `admin`), `middleware/` (auth, logger, 404, errors), `seed.js`
+- `server/` Express app: `app.js` (middleware order), `db.js` (SQLite schema, `node:sqlite`), `repository.js` (all SQL), `routes/` (`auth`, `reports`, `me`, `admin`), `middleware/` (auth, logger, 404, errors), `seed.js`
 - `tests/` logic, model, API, auth, access (403) and architecture tests
 - `requests.http` every endpoint, including failures (VS Code REST Client)
 
