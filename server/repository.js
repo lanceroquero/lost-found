@@ -1,7 +1,9 @@
 // All SQL lives here. Routes call these functions and never write SQL themselves.
 // Values are always passed as bound parameters, never pasted into the SQL text.
 import { REPORT_STATUSES } from '../src/js/logic.js';
+import { inTransaction } from './db.js';
 
+const INSERT_COLUMNS = ['report_id', 'user_id', 'item_type', 'item_name', 'description', 'category', 'color', 'brand', 'location', 'report_date', 'date_lost_found', 'photo_reference', 'reward_amount', 'status'];
 const REPORT_COLUMNS = ['item_type', 'item_name', 'description', 'category', 'color', 'brand', 'location', 'date_lost_found', 'photo_reference', 'reward_amount', 'status'];
 
 export const createRepository = (db) => {
@@ -25,17 +27,19 @@ export const createRepository = (db) => {
     findReport: (id) => one('SELECT * FROM item_reports WHERE report_id = ?', id),
     reportsByUser: (userId) => all('SELECT * FROM item_reports WHERE user_id = ? ORDER BY report_id DESC', userId),
     insertReport: (fields) => {
-      const { lastInsertRowid } = db.prepare(`
-        INSERT INTO item_reports (report_id, user_id, item_type, item_name, description, category, color, brand, location, report_date, date_lost_found, photo_reference, reward_amount, status)
-        VALUES (@report_id, @user_id, @item_type, @item_name, @description, @category, @color, @brand, @location, @report_date, @date_lost_found, @photo_reference, @reward_amount, @status)`)
-        .run({ report_id: null, photo_reference: null, reward_amount: null, status: 'Reported', ...fields });
+      const row = { report_id: null, color: '', brand: '', photo_reference: null, reward_amount: null, status: 'Reported', ...fields };
+      const { lastInsertRowid } = db
+        .prepare(`INSERT INTO item_reports (${INSERT_COLUMNS.join(', ')}) VALUES (${INSERT_COLUMNS.map(() => '?').join(', ')})`)
+        .run(...INSERT_COLUMNS.map((column) => row[column] ?? null)); // column names come only from the list above
       return repo.findReport(Number(lastInsertRowid));
     },
     updateReport: (id, fields) => {
       const keys = Object.keys(fields);
       const unknown = keys.find((key) => !REPORT_COLUMNS.includes(key));
       if (unknown) throw new Error(`Unknown report column: ${unknown}`); // column names come only from this allowed list
-      if (keys.length > 0) db.prepare(`UPDATE item_reports SET ${keys.map((key) => `${key} = @${key}`).join(', ')} WHERE report_id = @report_id`).run({ ...fields, report_id: id });
+      if (keys.length > 0) {
+        db.prepare(`UPDATE item_reports SET ${keys.map((key) => `${key} = ?`).join(', ')} WHERE report_id = ?`).run(...keys.map((key) => fields[key] ?? null), id);
+      }
       return repo.findReport(id);
     },
     removeReport: (id) => run('DELETE FROM item_reports WHERE report_id = ?', id).changes > 0,
@@ -56,7 +60,7 @@ export const createRepository = (db) => {
     claimsByUser: (userId) => all(`${CLAIM_SELECT} WHERE c.claimant_user_id = ? ORDER BY c.claim_id DESC`, userId),
     listClaims: (status) => (status ? all(`${CLAIM_SELECT} WHERE c.claim_status = ? ORDER BY c.claim_id DESC`, status) : all(`${CLAIM_SELECT} ORDER BY c.claim_id DESC`)),
     // The decision and the item's new status are saved together or not at all.
-    decideClaim: db.transaction((id, decision, reportStatus) => {
+    decideClaim: (id, decision, reportStatus) => inTransaction(db, () => {
       run("UPDATE claims SET claim_status = ?, decision_date = datetime('now', 'localtime') WHERE claim_id = ?", decision, id);
       const claim = repo.findClaim(id);
       run('UPDATE item_reports SET status = ? WHERE report_id = ?', reportStatus, claim.report_id);

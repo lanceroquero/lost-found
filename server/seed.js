@@ -4,7 +4,7 @@ import 'dotenv/config';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import bcrypt from 'bcryptjs';
-import { openDatabase } from './db.js';
+import { openDatabase, inTransaction } from './db.js';
 import { createRepository } from './repository.js';
 import { runMatching } from './matching.js';
 import { items } from './sample-data.js';
@@ -21,7 +21,7 @@ const OWNERS = { 1: 'student1', 2: 'student2', 3: 'student1', 4: 'student2', 5: 
 
 export const seedDatabase = (db, { rounds = 10 } = {}) => {
   const repo = createRepository(db);
-  db.transaction(() => {
+  inTransaction(db, () => {
     ['activity_logs', 'matches', 'claims', 'item_reports', 'users'].forEach((table) => db.exec(`DELETE FROM ${table}`));
     db.exec("DELETE FROM sqlite_sequence WHERE name IN ('activity_logs', 'matches', 'claims', 'item_reports', 'users')");
 
@@ -38,7 +38,7 @@ export const seedDatabase = (db, { rounds = 10 } = {}) => {
     repo.insertClaim({ report_id: 3, claimant_user_id: ids.student2, proof_description: 'The cable has a small knot near the plug and a sticker on the brick.' });
     repo.updateReport(3, { status: 'Claim Pending' });
     repo.log(ids.admin, null, 'seeded the database');
-  })();
+  });
   return { users: SEED_ACCOUNTS.length, reports: items.length };
 };
 
