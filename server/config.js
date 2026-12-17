@@ -7,7 +7,20 @@ export const loadConfig = (env = process.env) => {
       '  node -e "console.log(require(\'crypto\').randomBytes(32).toString(\'hex\'))"'
     );
   }
+
+  // On a public site the sample accounts must not use the passwords written in the README.
+  const production = env.NODE_ENV === 'production';
+  const autoSeed = env.AUTO_SEED === 'true';
+  const seedPasswords = { admin: env.ADMIN_PASSWORD, student: env.STUDENT_PASSWORD };
+  if (production && autoSeed) {
+    const weak = (value) => !value || value.length < 10 || ['Admin12345', 'Student12345'].includes(value);
+    if (weak(seedPasswords.admin) || weak(seedPasswords.student)) {
+      throw new Error('ADMIN_PASSWORD and STUDENT_PASSWORD must be set to your own passwords (10+ characters, not the sample ones) when AUTO_SEED=true in production.');
+    }
+  }
   return {
+    autoSeed,
+    seedPasswords,
     port: Number(env.PORT) || 3000,
     databaseUrl: env.DATABASE_URL || './data/lostfound.db',
     jwtSecret,

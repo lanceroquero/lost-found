@@ -5,7 +5,7 @@ ITPFE 1 project. Current stage: **Activity 6 (Database and basic auth)**, Git ta
 Students, faculty and staff report lost and found items, get notified about likely matches, and claim items. An administrator checks proof of ownership before anything is released.
 
 ## Run it
-Needs Node 22.13 or newer (check with `node -v`). The database is SQLite built into Node, so there is nothing to compile.
+Needs Node 22.13 or newer, up to Node 24 (check with `node -v`). The database is SQLite built into Node, so there is nothing to compile.
 
     npm install
     cp .env.example .env     # then edit .env: set JWT_SECRET to a long random value
@@ -16,6 +16,27 @@ Generate a secret with `node -e "console.log(require('crypto').randomBytes(32).t
 The server refuses to start if `JWT_SECRET` is missing, short, or still `change-me`.
 
 Other commands: `npm test` (unit and API tests), `npm run lint` (ESLint), `npm run seed` (**deletes** all data and reloads the samples).
+
+## Deploy (one website serves both the pages and the API)
+The Express server serves the front end and the REST API from one address, so one deployment covers both. These steps are for Render; check Render's current screens, because dashboards change.
+
+1. Push the repo to GitHub.
+2. In Render choose **New > Web Service** and connect the repo. (Or **New > Blueprint**, which reads `render.yaml` and fills in the rest.)
+3. Settings: build command `npm install`, start command `npm start`, instance type **Free**, health check path `/healthz`.
+4. Environment variables (Environment tab):
+
+| Variable | Value |
+|---|---|
+| `NODE_VERSION` | `24` (the database needs Node 22.13 or newer) |
+| `NODE_ENV` | `production` |
+| `AUTO_SEED` | `true` (fills an empty database with sample reports and accounts) |
+| `JWT_SECRET` | a long random value (Render can generate one) |
+| `ADMIN_PASSWORD` | your own password for `admin@dorsu.test`, 10+ characters |
+| `STUDENT_PASSWORD` | your own password for the two student accounts, 10+ characters |
+
+5. Deploy, then open the URL. Use the passwords you chose, **not** the sample ones above. With `NODE_ENV=production` and `AUTO_SEED=true` the server refuses to start if you leave the sample passwords.
+
+**Free hosting limits (as documented by Render):** the filesystem is temporary, so the SQLite file, new accounts and new reports are lost whenever the service restarts, redeploys or sleeps. It sleeps after 15 minutes without traffic and takes about a minute to wake up. Sample data returns automatically because of `AUTO_SEED`. To keep data, use a paid instance with a persistent disk, or move the data to a hosted database.
 
 ## Sample accounts (from the seed, for local testing only)
 | Role | Email | Password |

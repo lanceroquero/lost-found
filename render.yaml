@@ -1,0 +1,23 @@
+# Optional: lets Render create the service from this file (New > Blueprint).
+# You can also create a Web Service in the dashboard and enter the same values by hand.
+services:
+  - type: web
+    name: dorsu-lost-found
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: AUTO_SEED
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: STUDENT_PASSWORD
+        sync: false

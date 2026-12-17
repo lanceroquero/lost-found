@@ -19,6 +19,7 @@ export const createApp = ({ db, jwtSecret, jwtExpiresIn = '15m', bcryptRounds = 
   const app = express();
 
   if (log) app.use(requestLogger);                            // 1. first, so every request is logged, even broken ones
+  app.get('/healthz', (req, res) => res.json({ ok: true }));  // lets the host check that the server is up
   app.use(express.json());                                    // 2. parse JSON bodies before any route reads req.body
 
   // 3. Serve only the front-end folders, never the project root (it holds server code and .env).

@@ -150,3 +150,9 @@ test('data survives a restart: a new connection to the same file sees it', async
   assert.equal(reopened.prepare('SELECT item_name FROM item_reports WHERE report_id = ?').get(body.report_id).item_name, 'Persisted item');
   reopened.close();
 });
+
+test('GET /healthz answers 200 for the hosting platform', async () => {
+  const r = await api('GET', '/healthz');
+  assert.equal(r.status, 200);
+  assert.equal(r.body.ok, true);
+});

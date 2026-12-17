@@ -1,7 +1,8 @@
 // SQLite database: opens the file and creates the tables from the ERD if they are missing.
+// Uses the SQLite that is built into Node (node:sqlite), so nothing has to be compiled or installed.
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
-import Database from 'better-sqlite3';
+import { DatabaseSync } from 'node:sqlite';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
@@ -61,9 +62,22 @@ CREATE TABLE IF NOT EXISTS activity_logs (
 
 export const openDatabase = (file) => {
   if (file !== ':memory:') mkdirSync(path.dirname(file), { recursive: true });
-  const db = new Database(file);
-  db.pragma('journal_mode = WAL');
-  db.pragma('foreign_keys = ON'); // SQLite ignores foreign keys unless this is switched on
+  const db = new DatabaseSync(file);
+  db.exec('PRAGMA journal_mode = WAL');
+  db.exec('PRAGMA foreign_keys = ON'); // SQLite ignores foreign keys unless this is switched on
   db.exec(SCHEMA);
   return db;
+};
+
+// Run several changes as one unit: all are saved, or none (when work() throws).
+export const inTransaction = (db, work) => {
+  db.exec('BEGIN');
+  try {
+    const result = work();
+    db.exec('COMMIT');
+    return result;
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
 };
