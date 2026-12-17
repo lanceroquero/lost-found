@@ -41,9 +41,9 @@ The Express server serves the front end and the REST API from one address, so on
 ## Sample accounts (from the seed, for local testing only)
 | Role | Email | Password |
 |---|---|---|
-| Administrator | admin@dorsu.test | Admin12345 |
-| User | student1@dorsu.test | Student12345 |
-| User | student2@dorsu.test | Student12345 |
+| Administrator | admin@dorsu.test | @Admin1234 |
+| User | student1@dorsu.test | @Student1234 |
+| User | student2@dorsu.test | @Student1234 |
 
 Never use these passwords outside your own computer.
 
